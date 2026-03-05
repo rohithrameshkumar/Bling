@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import RevenueCalculator from "./RevenueCalculator";
 
 const BOARD_COLORS = {
   CBSE: "#F97316",
@@ -34,6 +35,7 @@ function Row({ label, value }) {
 export default function SchoolDetailPanel({ school, onClose, type }) {
   const isSchool = type === "school";
   const boardColor = isSchool ? (BOARD_COLORS[school.board] || "#6B7280") : "#EF4444";
+  const [showRevCalc, setShowRevCalc] = useState(false);
 
   return (
     <div className="detail-panel" data-testid="detail-panel">
@@ -204,6 +206,22 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
                 <div className="detail-note">{school.key_employers_nearby}</div>
               </div>
             )}
+
+            {/* Revenue Projection Calculator */}
+            <div className="detail-section">
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+                onClick={() => setShowRevCalc((v) => !v)}
+              >
+                <div className="detail-section-title" style={{ cursor: "pointer" }}>
+                  Revenue Projection Calculator
+                </div>
+                <span style={{ fontSize: 16, color: "#2563EB", fontWeight: 700 }}>
+                  {showRevCalc ? "−" : "+"}
+                </span>
+              </div>
+              {showRevCalc && <RevenueCalculator site={school} />}
+            </div>
 
             {/* Maps Link */}
             <div className="detail-section">

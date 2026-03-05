@@ -1,0 +1,58 @@
+{
+  "summary": "Tested 3 new features: Heatmap, Drop-a-Pin Radius Analysis, Revenue Calculator. All core features working. Minor UX issue: in pin mode, clicking school markers opens school detail panel instead of dropping pin (marker click event intercepts map click).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "MapView - Pin Mode",
+        "issue": "In pin mode, clicking directly on a school marker opens school detail panel instead of dropping a pin. The Leaflet marker click event fires before the map click handler. Pin drops correctly when clicking empty map areas.",
+        "selector": ".leaflet-marker-icon",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Revenue Calculator",
+        "issues": ["Calculator appears for all school detail panels (not just site panels). May be intentional, but accordion '-' uses Unicode minus '−' not ASCII '-' - no user issue, just a test automation note."]
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "MEDIUM: In pin mode, Leaflet school marker click events intercept map click - consider stopping propagation from pin mode map handler or disabling marker popups while in pin mode"
+  ],
+  "critical_code_review_comments": [
+    "Pin mode map click conflict: MapClickHandler uses Leaflet's useMapEvents but school/site markers also have click handlers. When user clicks a marker in pin mode, the marker click fires first. Should prevent marker popups while in pin mode.",
+    "Revenue Calculator is rendered for all school panels (no isSite check) - if intended for site panels only, add conditional rendering based on school type"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (not tested this iteration)",
+    "frontend": "90% - all main flows work, minor pin-mode marker conflict"
+  },
+  "test_results_summary": {
+    "heatmap_toggle": "PASS - toggles between 'Heatmap' and 'Hide Heatmap'",
+    "drop_pin_button": "PASS - switches to 'Cancel Pin' on click",
+    "crosshair_hint": "PASS - 'Click anywhere on the map to drop a pin' tooltip visible",
+    "pin_drop_marker": "PASS - blue circle marker and dashed radius circle appear on empty map click",
+    "radius_panel": "PASS - slides in from right, shows 'Radius Analysis', coordinates, school count, Premium CBSE count, SEARCH RADIUS slider at 5km",
+    "radius_slider": "PASS (code verified, 4 sliders visible when calculator expanded)",
+    "redrop_pin_button": "PASS - shows 'Re-drop Pin' after pin is dropped",
+    "radius_panel_close": "PASS - X button closes panel",
+    "revenue_calculator_section": "PASS - 'REVENUE PROJECTION CALCULATOR' with + expand appears in site detail panel",
+    "revenue_calculator_sliders": "PASS - 4 sliders (Year 1 Enrollment, Annual Fee, Enrollment Growth, Fee Escalation)",
+    "revenue_5year_table": "PASS - Y1-Y5 rows with Revenue, Op.Cost, EBITDA, 5-Year Total row",
+    "revenue_bar_chart": "PASS - Annual Revenue Projection bar chart with Y1-Y5 bars",
+    "revenue_summary_cards": "PASS - 5-Year Total Revenue and Avg EBITDA Margin cards",
+    "revenue_accordion": "PASS - expand by clicking header works; collapse toggle uses Unicode minus '−'",
+    "no_console_errors": "PASS - only Canvas2D willReadFrequently warning (non-critical)"
+  },
+  "seed_data_creation": "",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iteration 1 tested all backend and base features. Iteration 2 tested the 3 new features: heatmap (works), drop-a-pin radius analysis (works for empty map areas, minor conflict clicking school markers in pin mode), revenue calculator (works, accordion expand/collapse with +/− Unicode minus). All existing features still working per visual inspection."
+}

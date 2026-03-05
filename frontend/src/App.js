@@ -5,6 +5,7 @@ import FilterSidebar from "./components/FilterSidebar";
 import StatsBar from "./components/StatsBar";
 import SchoolDetailPanel from "./components/SchoolDetailPanel";
 import TableView from "./components/TableView";
+import RadiusPanel from "./components/RadiusPanel";
 import "./App.css";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -14,17 +15,18 @@ export default function App() {
   const [sites, setSites] = useState([]);
   const [stats, setStats] = useState(null);
   const [meta, setMeta] = useState({ boards: [], zones: [], fee_tiers: [] });
-  const [filters, setFilters] = useState({
-    board: [],
-    fee_tier: [],
-    zone: [],
-    search: "",
-  });
+  const [filters, setFilters] = useState({ board: [], fee_tier: [], zone: [], search: "" });
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [selectedSite, setSelectedSite] = useState(null);
-  const [viewMode, setViewMode] = useState("map"); // map | table
+  const [viewMode, setViewMode] = useState("map");
   const [showSites, setShowSites] = useState(true);
   const [loading, setLoading] = useState(true);
+
+  // New feature states
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [pinMode, setPinMode] = useState(false);
+  const [droppedPin, setDroppedPin] = useState(null);
+  const [radiusKm, setRadiusKm] = useState(5);
 
   const fetchMeta = useCallback(async () => {
     const r = await axios.get(`${API}/api/schools/meta`);
@@ -56,16 +58,10 @@ export default function App() {
     setLoading(false);
   }, [filters]);
 
-  useEffect(() => {
-    fetchMeta();
-    fetchSites();
-  }, [fetchMeta, fetchSites]);
+  useEffect(() => { fetchMeta(); fetchSites(); }, [fetchMeta, fetchSites]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleDownload = async () => {
+  const handleDownload = () => {
     const params = new URLSearchParams();
     if (filters.board.length) params.set("board", filters.board.join(","));
     if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
@@ -73,6 +69,29 @@ export default function App() {
     if (filters.search) params.set("search", filters.search);
     window.location.href = `${API}/api/schools/download?${params.toString()}`;
   };
+
+  const togglePinMode = () => {
+    if (pinMode) {
+      setPinMode(false);
+      setDroppedPin(null);
+    } else {
+      setPinMode(true);
+      setSelectedSchool(null);
+      setSelectedSite(null);
+    }
+  };
+
+  const handlePinDrop = (pin) => {
+    setDroppedPin(pin);
+    setPinMode(false);
+    setSelectedSchool(null);
+    setSelectedSite(null);
+  };
+
+  // Determine which right panel to show
+  const showRadiusPanel = droppedPin !== null;
+  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel;
+  const showSitePanel = selectedSite !== null && !showRadiusPanel;
 
   return (
     <div className="app-shell">
@@ -89,39 +108,63 @@ export default function App() {
             <span className="header-badge">2026</span>
           </div>
         </div>
+
         <div className="header-right">
+          {/* Heatmap Toggle */}
+          <button
+            data-testid="heatmap-btn"
+            className={`btn-ghost ${showHeatmap ? "active" : ""}`}
+            onClick={() => setShowHeatmap(!showHeatmap)}
+            title="Toggle school density heatmap"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+            </svg>
+            {showHeatmap ? "Hide Heatmap" : "Heatmap"}
+          </button>
+
+          {/* Drop Pin Toggle */}
+          <button
+            data-testid="pin-mode-btn"
+            className={`btn-ghost ${pinMode ? "active pin-active" : ""}`}
+            onClick={togglePinMode}
+            title="Drop a pin to analyse competitor density within a radius"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            {pinMode ? "Cancel Pin" : droppedPin ? "Re-drop Pin" : "Drop a Pin"}
+          </button>
+
+          {/* Show/Hide Sites */}
           <button
             data-testid="toggle-sites-btn"
             className={`btn-ghost ${showSites ? "active" : ""}`}
             onClick={() => setShowSites(!showSites)}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-            {showSites ? "Hide" : "Show"} New School Sites
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+            {showSites ? "Hide Sites" : "Show Sites"}
           </button>
+
+          {/* View Toggle */}
           <div className="view-toggle" data-testid="view-toggle">
-            <button
-              className={viewMode === "map" ? "active" : ""}
-              onClick={() => setViewMode("map")}
-              data-testid="map-view-btn"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="3 6 9 3 15 6 21 3 21 21 15 18 9 21 3 18 3 6"/></svg>
+            <button className={viewMode === "map" ? "active" : ""} onClick={() => setViewMode("map")} data-testid="map-view-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="3 6 9 3 15 6 21 3 21 21 15 18 9 21 3 18 3 6"/></svg>
               Map
             </button>
-            <button
-              className={viewMode === "table" ? "active" : ""}
-              onClick={() => setViewMode("table")}
-              data-testid="table-view-btn"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+            <button className={viewMode === "table" ? "active" : ""} onClick={() => setViewMode("table")} data-testid="table-view-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
               Table
             </button>
           </div>
-          <button
-            className="btn-primary"
-            onClick={handleDownload}
-            data-testid="download-btn"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+
+          {/* Download */}
+          <button className="btn-primary" onClick={handleDownload} data-testid="download-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download Excel
           </button>
         </div>
@@ -133,12 +176,7 @@ export default function App() {
       {/* Main Layout */}
       <div className="main-layout">
         {/* Sidebar */}
-        <FilterSidebar
-          meta={meta}
-          filters={filters}
-          setFilters={setFilters}
-          schoolCount={schools.length}
-        />
+        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={schools.length} />
 
         {/* Content */}
         <main className="main-content" data-testid="main-content">
@@ -147,9 +185,14 @@ export default function App() {
               schools={schools}
               sites={showSites ? sites : []}
               loading={loading}
-              onSelectSchool={(s) => { setSelectedSchool(s); setSelectedSite(null); }}
-              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); }}
+              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); }}
               selectedSchool={selectedSchool}
+              showHeatmap={showHeatmap}
+              pinMode={pinMode}
+              droppedPin={droppedPin}
+              radiusKm={radiusKm}
+              onPinDrop={handlePinDrop}
             />
           ) : (
             <TableView
@@ -160,20 +203,22 @@ export default function App() {
           )}
         </main>
 
-        {/* Detail Panels */}
-        {selectedSchool && (
-          <SchoolDetailPanel
-            school={selectedSchool}
-            onClose={() => setSelectedSchool(null)}
-            type="school"
+        {/* Right Panels */}
+        {showRadiusPanel && (
+          <RadiusPanel
+            pin={droppedPin}
+            radiusKm={radiusKm}
+            setRadiusKm={setRadiusKm}
+            schools={schools}
+            onClose={() => { setDroppedPin(null); }}
+            onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); }}
           />
         )}
-        {selectedSite && (
-          <SchoolDetailPanel
-            school={selectedSite}
-            onClose={() => setSelectedSite(null)}
-            type="site"
-          />
+        {showSchoolPanel && (
+          <SchoolDetailPanel school={selectedSchool} onClose={() => setSelectedSchool(null)} type="school" />
+        )}
+        {showSitePanel && (
+          <SchoolDetailPanel school={selectedSite} onClose={() => setSelectedSite(null)} type="site" />
         )}
       </div>
     </div>
