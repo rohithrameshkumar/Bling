@@ -1,0 +1,157 @@
+import React from "react";
+
+const BOARDS = ["CBSE", "IB", "IGCSE", "ICSE", "CBSE+IB", "CBSE+IGCSE"];
+const FEE_TIERS = ["Ultra Premium", "Premium", "Upper Mid", "Mid-Range", "Budget (Govt)"];
+const ZONES = ["Central", "North", "South (OMR)", "South (SW)", "West", "East (Coastal)"];
+
+function boardClass(b) {
+  if (b === "CBSE") return "cbse";
+  if (b === "IB") return "ib";
+  if (b.includes("IGCSE")) return "igcse";
+  if (b.includes("ICSE")) return "icse";
+  return "mixed";
+}
+
+export default function FilterSidebar({ meta, filters, setFilters, schoolCount }) {
+  const toggle = (key, val) => {
+    setFilters((prev) => {
+      const arr = prev[key];
+      return {
+        ...prev,
+        [key]: arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val],
+      };
+    });
+  };
+
+  const reset = () => setFilters({ board: [], fee_tier: [], zone: [], search: "" });
+
+  const hasFilters =
+    filters.board.length || filters.fee_tier.length || filters.zone.length || filters.search;
+
+  return (
+    <aside className="filter-sidebar" data-testid="filter-sidebar">
+      {/* School Count */}
+      <div className="school-count-badge" data-testid="school-count">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        {schoolCount} schools visible
+      </div>
+
+      {/* Search */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">Search</div>
+        <input
+          className="search-input"
+          placeholder="School name or area…"
+          value={filters.search}
+          onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+          data-testid="search-input"
+        />
+      </div>
+
+      {/* Board */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">Board Type</div>
+        <div className="filter-chip-group">
+          {BOARDS.map((b) => (
+            <button
+              key={b}
+              data-testid={`filter-board-${b}`}
+              className={`filter-chip ${boardClass(b)} ${filters.board.includes(b) ? "active" : ""}`}
+              onClick={() => toggle("board", b)}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Fee Tier */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">Fee Tier</div>
+        <div className="filter-chip-group">
+          {FEE_TIERS.map((t) => (
+            <button
+              key={t}
+              data-testid={`filter-tier-${t.replace(/\s+/g, "-")}`}
+              className={`filter-chip tier ${filters.fee_tier.includes(t) ? "active" : ""}`}
+              onClick={() => toggle("fee_tier", t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Zone */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">City Zone</div>
+        <div className="filter-chip-group">
+          {ZONES.map((z) => (
+            <button
+              key={z}
+              data-testid={`filter-zone-${z.replace(/[\s()]/g, "-")}`}
+              className={`filter-chip zone ${filters.zone.includes(z) ? "active" : ""}`}
+              onClick={() => toggle("zone", z)}
+            >
+              {z}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Reset */}
+      {hasFilters && (
+        <button className="filter-reset" onClick={reset} data-testid="reset-filters-btn">
+          Clear all filters
+        </button>
+      )}
+
+      {/* Legend */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">Map Legend</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          {[
+            { color: "#F97316", label: "CBSE" },
+            { color: "#9333EA", label: "IB" },
+            { color: "#2563EB", label: "IGCSE / Cambridge" },
+            { color: "#16A34A", label: "ICSE / ISC" },
+            { color: "#0891B2", label: "CBSE + IGCSE (dual)" },
+            { color: "#7C3AED", label: "CBSE + IB (dual)" },
+          ].map(({ color, label }) => (
+            <div key={label} className="legend-item">
+              <div className="legend-dot" style={{ background: color }} />
+              <span>{label}</span>
+            </div>
+          ))}
+          <div className="legend-item" style={{ marginTop: 4 }}>
+            <div style={{
+              width: 16, height: 16, background: "#EF4444", borderRadius: 3,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "white", fontSize: 9, fontWeight: 700,
+            }}>★</div>
+            <span style={{ fontWeight: 600, color: "#EF4444" }}>New School Site</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Fee Tier Guide */}
+      <div className="sidebar-section">
+        <div className="sidebar-title">Fee Guide (Annual)</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+          {[
+            { tier: "Ultra Premium", range: "> ₹2,00,000" },
+            { tier: "Premium", range: "₹75,000 – ₹2,00,000" },
+            { tier: "Upper Mid", range: "₹42,000 – ₹75,000" },
+            { tier: "Mid-Range", range: "₹25,000 – ₹42,000" },
+            { tier: "Budget (Govt)", range: "< ₹25,000" },
+          ].map(({ tier, range }) => (
+            <div key={tier} style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+              <span style={{ color: "#374151", fontWeight: 500 }}>{tier}</span>
+              <span style={{ color: "#9CA3AF" }}>{range}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}

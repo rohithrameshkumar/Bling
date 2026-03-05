@@ -1,54 +1,181 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import MapView from "./components/MapView";
+import FilterSidebar from "./components/FilterSidebar";
+import StatsBar from "./components/StatsBar";
+import SchoolDetailPanel from "./components/SchoolDetailPanel";
+import TableView from "./components/TableView";
+import "./App.css";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const API = process.env.REACT_APP_BACKEND_URL;
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+export default function App() {
+  const [schools, setSchools] = useState([]);
+  const [sites, setSites] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [meta, setMeta] = useState({ boards: [], zones: [], fee_tiers: [] });
+  const [filters, setFilters] = useState({
+    board: [],
+    fee_tier: [],
+    zone: [],
+    search: "",
+  });
+  const [selectedSchool, setSelectedSchool] = useState(null);
+  const [selectedSite, setSelectedSite] = useState(null);
+  const [viewMode, setViewMode] = useState("map"); // map | table
+  const [showSites, setShowSites] = useState(true);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    helloWorldApi();
+  const fetchMeta = useCallback(async () => {
+    const r = await axios.get(`${API}/api/schools/meta`);
+    setMeta(r.data);
   }, []);
 
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+  const fetchSites = useCallback(async () => {
+    const r = await axios.get(`${API}/api/sites`);
+    setSites(r.data);
+  }, []);
 
-function App() {
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = {};
+      if (filters.board.length) params.board = filters.board.join(",");
+      if (filters.fee_tier.length) params.fee_tier = filters.fee_tier.join(",");
+      if (filters.zone.length) params.zone = filters.zone.join(",");
+      if (filters.search) params.search = filters.search;
+      const [schoolsR, statsR] = await Promise.all([
+        axios.get(`${API}/api/schools`, { params }),
+        axios.get(`${API}/api/schools/stats`, { params }),
+      ]);
+      setSchools(schoolsR.data);
+      setStats(statsR.data);
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  }, [filters]);
+
+  useEffect(() => {
+    fetchMeta();
+    fetchSites();
+  }, [fetchMeta, fetchSites]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleDownload = async () => {
+    const params = new URLSearchParams();
+    if (filters.board.length) params.set("board", filters.board.join(","));
+    if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
+    if (filters.zone.length) params.set("zone", filters.zone.join(","));
+    if (filters.search) params.set("search", filters.search);
+    window.location.href = `${API}/api/schools/download?${params.toString()}`;
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="app-shell">
+      {/* Header */}
+      <header className="app-header" data-testid="app-header">
+        <div className="header-left">
+          <div className="header-logo">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <rect width="28" height="28" rx="6" fill="#2563EB"/>
+              <path d="M7 20L14 8L21 20H7Z" fill="white" fillOpacity="0.9"/>
+              <circle cx="14" cy="15" r="3" fill="#F97316"/>
+            </svg>
+            <span className="header-title">Chennai School Intelligence</span>
+            <span className="header-badge">2026</span>
+          </div>
+        </div>
+        <div className="header-right">
+          <button
+            data-testid="toggle-sites-btn"
+            className={`btn-ghost ${showSites ? "active" : ""}`}
+            onClick={() => setShowSites(!showSites)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+            {showSites ? "Hide" : "Show"} New School Sites
+          </button>
+          <div className="view-toggle" data-testid="view-toggle">
+            <button
+              className={viewMode === "map" ? "active" : ""}
+              onClick={() => setViewMode("map")}
+              data-testid="map-view-btn"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="3 6 9 3 15 6 21 3 21 21 15 18 9 21 3 18 3 6"/></svg>
+              Map
+            </button>
+            <button
+              className={viewMode === "table" ? "active" : ""}
+              onClick={() => setViewMode("table")}
+              data-testid="table-view-btn"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+              Table
+            </button>
+          </div>
+          <button
+            className="btn-primary"
+            onClick={handleDownload}
+            data-testid="download-btn"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Excel
+          </button>
+        </div>
+      </header>
+
+      {/* Stats Bar */}
+      <StatsBar stats={stats} loading={loading} />
+
+      {/* Main Layout */}
+      <div className="main-layout">
+        {/* Sidebar */}
+        <FilterSidebar
+          meta={meta}
+          filters={filters}
+          setFilters={setFilters}
+          schoolCount={schools.length}
+        />
+
+        {/* Content */}
+        <main className="main-content" data-testid="main-content">
+          {viewMode === "map" ? (
+            <MapView
+              schools={schools}
+              sites={showSites ? sites : []}
+              loading={loading}
+              onSelectSchool={(s) => { setSelectedSchool(s); setSelectedSite(null); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); }}
+              selectedSchool={selectedSchool}
+            />
+          ) : (
+            <TableView
+              schools={schools}
+              loading={loading}
+              onSelectSchool={(s) => { setSelectedSchool(s); setViewMode("map"); }}
+            />
+          )}
+        </main>
+
+        {/* Detail Panels */}
+        {selectedSchool && (
+          <SchoolDetailPanel
+            school={selectedSchool}
+            onClose={() => setSelectedSchool(null)}
+            type="school"
+          />
+        )}
+        {selectedSite && (
+          <SchoolDetailPanel
+            school={selectedSite}
+            onClose={() => setSelectedSite(null)}
+            type="site"
+          />
+        )}
+      </div>
     </div>
   );
 }
-
-export default App;
