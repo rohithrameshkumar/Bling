@@ -14,7 +14,7 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - **Backend**: FastAPI, Motor/MongoDB, pandas + openpyxl (Excel export)
 - **Database**: MongoDB (school_data seeded on startup)
 
-## Implemented Features (2026-03-05)
+## Implemented Features (2026-03-05) — UPDATED
 
 ### Core Map
 - 300 schools plotted on OpenStreetMap (Chennai-focused auto-zoom)
@@ -32,6 +32,32 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - Total schools visible, avg annual fee, highest density zone
 - Board breakdown counts, new site opportunities count
 
+### School Density Heatmap (NEW)
+- Toggle button in header: "Heatmap / Hide Heatmap"
+- Uses leaflet.heat library to render density gradient
+- Gradient: Blue (low) → Orange (medium) → Red (high)
+- Respects current filtered school set
+
+### Drop-a-Pin Radius Competitor Analysis (NEW)
+- "Drop a Pin" button in header activates crosshair mode
+- Click anywhere on map (including on school/site markers) to drop a blue pin
+- Dashed blue radius circle visualises catchment
+- Radius Analysis panel slides in from right:
+  - Radius slider: 1–15 km (live updates)
+  - School count + Premium CBSE count summary cards
+  - Board competition breakdown bar chart
+  - Schools list sorted by distance with name, board, fee, distance (km)
+  - Clickable — opens school detail panel
+- "Re-drop Pin" button appears after pin is placed
+
+### Revenue Projection Calculator (NEW)
+- Embedded in site detail panel (expandable accordion +/−)
+- 4 adjustable sliders: Year 1 Enrollment, Annual Fee (₹L), Enrollment Growth %/yr, Fee Escalation %/yr
+- 5-year projection table: Year, Enrollment, Fee, Revenue, Op.Cost, EBITDA
+- Colour-coded bar chart showing Revenue vs EBITDA
+- Summary cards: 5-year Total Revenue, Avg EBITDA Margin
+- Operating costs estimated at 62% of revenue
+
 ### School Detail Panel (slide-in)
 - School name, board, zone, address
 - Fee highlight with tier badge (2026 prices)
@@ -46,7 +72,6 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - Mambakkam–Selaiyur (Score: 8.0)
 - Poonamallee–Thiruverkadu (Score: 7.8)
 - Madhavaram–Manali (Score: 7.5)
-Each site: opportunity score, catchment population, nearest premium CBSE distance, land cost, competition risk, rationale, employer catchment
 
 ### Table View
 - Sortable columns: Name, Area, Board, Zone, Fee, Tier, Students, Management

@@ -158,7 +158,15 @@ export default function MapView({
             key={school.id}
             position={[school.lat, school.lng]}
             icon={createSchoolIcon(school.board, selectedSchool?.id === school.id)}
-            eventHandlers={{ click: () => onSelectSchool(school) }}
+            eventHandlers={{
+              click: (e) => {
+                if (pinMode) {
+                  onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+                } else {
+                  onSelectSchool(school);
+                }
+              },
+            }}
           >
             <Popup>
               <div className="popup-name">{school.name}</div>
@@ -177,7 +185,15 @@ export default function MapView({
             key={site.id}
             position={[site.lat, site.lng]}
             icon={createSiteIcon()}
-            eventHandlers={{ click: () => onSelectSite(site) }}
+            eventHandlers={{
+              click: (e) => {
+                if (pinMode) {
+                  onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+                } else {
+                  onSelectSite(site);
+                }
+              },
+            }}
           >
             <Popup>
               <div className="popup-name" style={{ color: "#EF4444" }}>★ {site.name}</div>
