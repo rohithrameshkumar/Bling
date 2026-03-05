@@ -1,0 +1,183 @@
+{
+  "design_system": {
+    "typography": {
+      "font_family": {
+        "headings": "Manrope, sans-serif",
+        "body": "Inter, sans-serif",
+        "monospace": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl font-bold tracking-tight",
+        "h2": "text-3xl font-semibold tracking-tight",
+        "h3": "text-2xl font-semibold",
+        "body": "text-base font-normal leading-relaxed",
+        "small": "text-sm font-medium text-muted-foreground",
+        "tiny": "text-xs font-medium tracking-wide uppercase"
+      }
+    },
+    "colors": {
+      "theme": "light",
+      "palette": {
+        "background": {
+          "default": "#F8F9FA",
+          "paper": "#FFFFFF",
+          "subtle": "#F3F4F6"
+        },
+        "foreground": {
+          "default": "#111827",
+          "muted": "#6B7280",
+          "inverse": "#FFFFFF"
+        },
+        "primary": {
+          "default": "#2563EB",
+          "hover": "#1D4ED8",
+          "foreground": "#FFFFFF"
+        },
+        "secondary": {
+          "default": "#F3F4F6",
+          "hover": "#E5E7EB",
+          "foreground": "#1F2937"
+        },
+        "accent": {
+          "default": "#F59E0B",
+          "foreground": "#FFFFFF"
+        },
+        "destructive": {
+          "default": "#EF4444",
+          "foreground": "#FFFFFF"
+        },
+        "border": "#E5E7EB",
+        "input": "#E5E7EB",
+        "ring": "#2563EB"
+      },
+      "data_visualization": {
+        "boards": {
+          "CBSE": "#F97316",
+          "ICSE": "#10B981",
+          "IB_IGCSE": "#8B5CF6",
+          "StateBoard": "#6B7280",
+          "Others": "#6366F1"
+        },
+        "fee_tiers": {
+          "Low": "#9CA3AF",
+          "Medium": "#3B82F6",
+          "High": "#8B5CF6",
+          "Premium": "#F59E0B"
+        },
+        "heatmap": {
+          "low_density": "#D1FAE5",
+          "medium_density": "#34D399",
+          "high_density": "#059669"
+        },
+        "potential_sites": "#E11D48"
+      }
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-8 lg:p-10",
+      "section_gap": "gap-6 md:gap-8",
+      "component_gap": "gap-3 md:gap-4"
+    },
+    "radius": {
+      "default": "rounded-lg",
+      "card": "rounded-xl",
+      "button": "rounded-md",
+      "input": "rounded-md"
+    },
+    "shadows": {
+      "card": "shadow-sm hover:shadow-md transition-shadow",
+      "floating": "shadow-lg border border-border/50",
+      "dropdown": "shadow-md",
+      "map_control": "shadow-md bg-white/95 backdrop-blur-sm"
+    }
+  },
+  "layout_structure": {
+    "type": "dashboard_map_centric",
+    "regions": {
+      "header": {
+        "position": "top",
+        "height": "h-16",
+        "style": "bg-white/80 backdrop-blur-md border-b z-50 fixed w-full top-0 left-0 flex items-center px-6 justify-between",
+        "elements": ["Logo", "GlobalSearch", "UserProfile"]
+      },
+      "sidebar": {
+        "position": "left",
+        "width": "w-80",
+        "style": "bg-white border-r h-[calc(100vh-4rem)] fixed top-16 left-0 z-40 overflow-y-auto hidden lg:block shadow-sm",
+        "content": ["FilterPanel", "StatsSummary"]
+      },
+      "main_content": {
+        "position": "fill",
+        "style": "pt-16 lg:pl-80 h-screen w-full relative bg-slate-50",
+        "content": ["InteractiveMap"]
+      },
+      "detail_panel": {
+        "position": "right_slide_over",
+        "component": "Sheet",
+        "width": "w-full sm:w-[540px]",
+        "trigger": "MapMarkerClick"
+      }
+    },
+    "z_index": {
+      "map": "z-0",
+      "map_controls": "z-10",
+      "sidebar": "z-40",
+      "header": "z-50",
+      "modals": "z-50",
+      "toasts": "z-[100]"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 h-10 px-4 py-2",
+      "ghost": "hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2",
+      "map_control": "bg-white p-2 rounded-md shadow-md hover:bg-gray-50 text-gray-700 border border-gray-200"
+    },
+    "cards": {
+      "base": "bg-card text-card-foreground rounded-xl border shadow-sm",
+      "stats": "p-4 flex flex-col gap-1 bg-white border border-gray-100 shadow-sm rounded-xl hover:shadow-md transition-all duration-200"
+    },
+    "inputs": {
+      "default": "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    },
+    "map": {
+      "library": "react-leaflet",
+      "tile_layer": "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      "attribution": "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors &copy; <a href='https://carto.com/attributions'>CARTO</a>",
+      "marker_styles": "Custom SVG markers colored by board/fee_tier"
+    }
+  },
+  "assets": {
+    "icons": "lucide-react",
+    "image_urls": {
+      "generic_school_modern": "https://images.unsplash.com/photo-1764943630631-b63aadf86e19?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "generic_school_twilight": "https://images.unsplash.com/photo-1758611228434-7b5b697abd0a?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "generic_school_glass": "https://images.unsplash.com/photo-1762354766812-86025ea7e2bd?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "generic_school_interior": "https://images.unsplash.com/photo-1762088776943-28a9fbadcec4?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "placeholder_logo": "https://via.placeholder.com/150?text=School+Logo"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. Initialize the project with necessary dependencies: react-leaflet, leaflet, recharts, lucide-react, shadcn-ui components.",
+    "2. Setup the layout: Fixed Header + Sidebar (Desktop) / Drawer (Mobile) + Main Map Area.",
+    "3. Implement the Map: Use 'react-leaflet'. Use a clean, light basemap (CartoDB Positron recommended for professional dashboards).",
+    "4. Create the Data Layer: Mock a JSON dataset of ~300 schools in Chennai with fields: id, name, lat, lng, board (CBSE, ICSE, IB, etc.), fee_tier, student_strength, address, rating.",
+    "5. Implement Sidebar Filters: Board Type (Multi-select), Fee Range (Slider), Zone (Select). Use shadcn components.",
+    "6. Implement Map Markers: CircleMarkers are better for performance than Icons for 300+ points. Color code them by Board Type by default. Add tooltips on hover.",
+    "7. Implement Site Analysis Mode: A toggle that switches map view. Hides normal schools (or fades them), shows Heatmap of density, and highlights 'Potential Sites' (calculated based on low density + high demand areas - mock this logic).",
+    "8. Implement Detail Panel: Clicking a marker opens a Sheet/Sidebar on the right with full school details and a 'Download Report' button.",
+    "9. Implement Export: A global 'Export Filtered Data' button in the sidebar/header that downloads CSV of currently visible schools.",
+    "10. Ensure Responsive Design: On mobile, the sidebar becomes a slide-out drawer. The map takes 100% height.",
+    "11. Testing: Add data-testid to all interactive elements (buttons, inputs, markers)."
+  ],
+  "universal_guidelines": [
+    "DO NOT use generic centered layouts. Use grid-based or dashboard layouts.",
+    "DO NOT use 'AI slop' gradients. Stick to solid colors or very subtle mesh gradients for backgrounds.",
+    "Use 'sonner' for all toast notifications.",
+    "Ensure all interactive elements have hover states (change color, shadow, or scale).",
+    "Avoid complete transparent backgrounds for overlays; use 'bg-white/90 backdrop-blur-md'.",
+    "Mock data must be realistic for Chennai (e.g., use real area names like Adyar, Anna Nagar, T. Nagar).",
+    "Map markers for 300 schools: Use simple colored dots (CircleMarker) for the main view to reduce DOM load, only use complex Icons for 'Selected' or 'Potential' sites.",
+    "For the 'Competitor Density' layer, use a HeatmapLayer or simple radius circles around existing schools."
+  ]
+}
