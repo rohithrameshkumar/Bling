@@ -93,6 +93,16 @@ function BoundsUpdater({ schools }) {
   return null;
 }
 
+function FlyToHandler({ flyTarget }) {
+  const map = useMap();
+  useEffect(() => {
+    if (flyTarget) {
+      map.flyTo([flyTarget.lat, flyTarget.lng], 14, { duration: 1.2 });
+    }
+  }, [flyTarget, map]);
+  return null;
+}
+
 function ViewportTracker({ onBoundsChange }) {
   const map = useMap();
   useEffect(() => {
@@ -271,7 +281,7 @@ export default function MapView({
   onSelectSchool, onSelectSite, selectedSchool,
   showHeatmap, pinMode, droppedPin, radiusKm, onPinDrop,
   onBoundsChange, demographics, showDemographics, demographicMetric,
-  demoDisplayMode,
+  demoDisplayMode, flyTarget,
 }) {
   const chennaiCenter = [13.0827, 80.2707];
 
@@ -299,6 +309,7 @@ export default function MapView({
           url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
         />
         <BoundsUpdater schools={schools} />
+        <FlyToHandler flyTarget={flyTarget} />
         <ViewportTracker onBoundsChange={onBoundsChange} />
         <HeatmapLayer schools={schools} active={showHeatmap} />
         <MapClickHandler pinMode={pinMode} onPinDrop={onPinDrop} />

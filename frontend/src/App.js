@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import MapView from "./components/MapView";
 import FilterSidebar from "./components/FilterSidebar";
@@ -7,6 +7,9 @@ import SchoolDetailPanel from "./components/SchoolDetailPanel";
 import TableView from "./components/TableView";
 import RadiusPanel from "./components/RadiusPanel";
 import AdminPanel from "./components/AdminPanel";
+import AnalyticsPanel from "./components/AnalyticsPanel";
+import RecommendationPanel from "./components/RecommendationPanel";
+import RankingsPanel from "./components/RankingsPanel";
 import "./App.css";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -41,9 +44,19 @@ export default function App() {
   const [showCoordInput, setShowCoordInput] = useState(false);
   const [coordLat, setCoordLat] = useState("");
   const [coordLng, setCoordLng] = useState("");
+  const coordBtnRef = useRef(null);
+  const [coordPos, setCoordPos] = useState({ top: 0, right: 0 });
 
   const [showCopied, setShowCopied] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // New panels
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showRecommendations, setShowRecommendations] = useState(false);
+  const [showRankings, setShowRankings] = useState(false);
+
+  // Map ref for flying to location
+  const [flyTarget, setFlyTarget] = useState(null);
 
   const fetchMeta = useCallback(async () => {
     const r = await axios.get(`${API}/api/schools/meta`);
@@ -92,6 +105,17 @@ export default function App() {
   }, [fetchMeta, fetchSites, fetchDemographics, fetchPropertyPrices]);
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Calculate coord dropdown position when toggled
+  useEffect(() => {
+    if (showCoordInput && coordBtnRef.current) {
+      const rect = coordBtnRef.current.getBoundingClientRect();
+      setCoordPos({
+        top: rect.bottom + 6,
+        right: window.innerWidth - rect.right,
+      });
+    }
+  }, [showCoordInput]);
+
   const viewportSchools = useMemo(() => {
     if (!mapBounds || viewMode !== "map") return schools;
     return schools.filter(
@@ -131,6 +155,12 @@ export default function App() {
     window.location.href = `${API}/api/schools/download?${params.toString()}`;
   };
 
+  const closeAllPanels = () => {
+    setShowAdmin(false); setShowAnalytics(false);
+    setShowRecommendations(false); setShowRankings(false);
+    setEditSchool(null); setSelectedSchool(null); setSelectedSite(null);
+  };
+
   const togglePinMode = () => {
     if (pinMode) {
       setPinMode(false);
@@ -138,9 +168,7 @@ export default function App() {
       setShowCoordInput(false);
     } else {
       setPinMode(true);
-      setSelectedSchool(null);
-      setSelectedSite(null);
-      setShowAdmin(false);
+      closeAllPanels();
     }
   };
 
@@ -148,9 +176,7 @@ export default function App() {
     setDroppedPin(pin);
     setPinMode(false);
     setShowCoordInput(false);
-    setSelectedSchool(null);
-    setSelectedSite(null);
-    setShowAdmin(false);
+    closeAllPanels();
   };
 
   const handleCoordSubmit = () => {
@@ -185,9 +211,14 @@ export default function App() {
     fetchMeta();
   };
 
-  const showRadiusPanel = droppedPin !== null && !showAdmin;
-  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin;
-  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin;
+  const handleFlyTo = (lat, lng) => {
+    setFlyTarget({ lat, lng, ts: Date.now() });
+    setViewMode("map");
+  };
+
+  const showRadiusPanel = droppedPin !== null && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
+  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
+  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
 
   return (
     <div className="app-shell">
@@ -196,9 +227,9 @@ export default function App() {
         <div className="header-left">
           <div className="header-logo">
             <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="6" fill="#1E3A5F"/>
+              <rect width="28" height="28" rx="6" fill="#F97316"/>
               <path d="M7 20L14 8L21 20H7Z" fill="white" fillOpacity="0.9"/>
-              <circle cx="14" cy="15" r="3" fill="#F97316"/>
+              <circle cx="14" cy="15" r="3" fill="#1E293B"/>
             </svg>
             <span className="header-title" data-testid="app-title">RoRa's School Intelligence</span>
             <span className="header-badge">2026</span>
@@ -216,7 +247,7 @@ export default function App() {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
             </svg>
-            <span className="btn-label">{showHeatmap ? "Hide Heatmap" : "Heatmap"}</span>
+            <span className="btn-label">Heatmap</span>
           </button>
 
           {/* Drop Pin + Coordinate Input */}
@@ -231,9 +262,10 @@ export default function App() {
                 <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
-              <span className="btn-label">{pinMode ? "Cancel" : droppedPin ? "Re-drop" : "Drop Pin"}</span>
+              <span className="btn-label">{pinMode ? "Cancel" : "Drop Pin"}</span>
             </button>
             <button
+              ref={coordBtnRef}
               data-testid="coord-input-btn"
               className={`btn-header btn-header-sm ${showCoordInput ? "btn-header-active" : ""}`}
               onClick={() => { setShowCoordInput(!showCoordInput); if (!showCoordInput) { setPinMode(false); } }}
@@ -243,32 +275,6 @@ export default function App() {
                 <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
               </svg>
             </button>
-            {showCoordInput && (
-              <div className="coord-dropdown" data-testid="coord-input-panel">
-                <div className="coord-dropdown-title">DROP PIN BY COORDINATES</div>
-                <div className="coord-dropdown-row">
-                  <input
-                    type="number" step="0.0001" placeholder="Latitude" value={coordLat}
-                    onChange={(e) => setCoordLat(e.target.value)}
-                    data-testid="coord-lat-input"
-                    className="coord-input"
-                  />
-                  <input
-                    type="number" step="0.0001" placeholder="Longitude" value={coordLng}
-                    onChange={(e) => setCoordLng(e.target.value)}
-                    data-testid="coord-lng-input"
-                    className="coord-input"
-                  />
-                  <button
-                    onClick={handleCoordSubmit}
-                    data-testid="coord-submit-btn"
-                    className="coord-go-btn"
-                  >
-                    Go
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Show/Hide Sites */}
@@ -281,7 +287,7 @@ export default function App() {
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
               <circle cx="12" cy="9" r="2.5"/>
             </svg>
-            <span className="btn-label">{showSites ? "Hide Sites" : "Show Sites"}</span>
+            <span className="btn-label">{showSites ? "Hide Sites" : "Sites"}</span>
           </button>
 
           {/* View Toggle */}
@@ -296,11 +302,47 @@ export default function App() {
             </button>
           </div>
 
+          {/* Analytics */}
+          <button
+            data-testid="analytics-btn"
+            className={`btn-header ${showAnalytics ? "btn-header-active" : ""}`}
+            onClick={() => { setShowAnalytics(!showAnalytics); if (!showAnalytics) { setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            </svg>
+            <span className="btn-label">Analytics</span>
+          </button>
+
+          {/* Recommendations */}
+          <button
+            data-testid="recommendations-btn"
+            className={`btn-header ${showRecommendations ? "btn-header-active" : ""}`}
+            onClick={() => { setShowRecommendations(!showRecommendations); if (!showRecommendations) { setShowAnalytics(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            <span className="btn-label">Recommend</span>
+          </button>
+
+          {/* Rankings */}
+          <button
+            data-testid="rankings-btn"
+            className={`btn-header ${showRankings ? "btn-header-active" : ""}`}
+            onClick={() => { setShowRankings(!showRankings); if (!showRankings) { setShowAnalytics(false); setShowRecommendations(false); setShowAdmin(false); setDroppedPin(null); } }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M8 21h8M12 17V3M7 8l5-5 5 5"/>
+            </svg>
+            <span className="btn-label">Rankings</span>
+          </button>
+
           {/* Admin */}
           <button
             data-testid="admin-btn"
             className={`btn-header ${showAdmin ? "btn-header-active" : ""}`}
-            onClick={() => { setShowAdmin(!showAdmin); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); }}
+            onClick={() => { setShowAdmin(!showAdmin); if (!showAdmin) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); } }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
@@ -330,6 +372,38 @@ export default function App() {
         </div>
       </header>
 
+      {/* Coord dropdown rendered as fixed portal outside header */}
+      {showCoordInput && (
+        <div
+          className="coord-dropdown-fixed"
+          data-testid="coord-input-panel"
+          style={{ top: coordPos.top, right: coordPos.right }}
+        >
+          <div className="coord-dropdown-title">DROP PIN BY COORDINATES</div>
+          <div className="coord-dropdown-row">
+            <input
+              type="number" step="0.0001" placeholder="Latitude" value={coordLat}
+              onChange={(e) => setCoordLat(e.target.value)}
+              data-testid="coord-lat-input"
+              className="coord-input"
+            />
+            <input
+              type="number" step="0.0001" placeholder="Longitude" value={coordLng}
+              onChange={(e) => setCoordLng(e.target.value)}
+              data-testid="coord-lng-input"
+              className="coord-input"
+            />
+            <button
+              onClick={handleCoordSubmit}
+              data-testid="coord-submit-btn"
+              className="coord-go-btn"
+            >
+              Go
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Stats Bar */}
       <StatsBar stats={dynamicStats} loading={loading} totalAll={schools.length} />
 
@@ -354,8 +428,8 @@ export default function App() {
               schools={schools}
               sites={showSites ? sites : []}
               loading={loading}
-              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); }}
-              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); }}
+              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); }}
               selectedSchool={selectedSchool}
               showHeatmap={showHeatmap}
               pinMode={pinMode}
@@ -367,6 +441,7 @@ export default function App() {
               showDemographics={showDemographics}
               demographicMetric={demographicMetric}
               demoDisplayMode={demoDisplayMode}
+              flyTarget={flyTarget}
             />
           ) : (
             <TableView
@@ -385,6 +460,25 @@ export default function App() {
             editSchool={editSchool}
           />
         )}
+        {showAnalytics && (
+          <AnalyticsPanel onClose={() => setShowAnalytics(false)} />
+        )}
+        {showRecommendations && (
+          <RecommendationPanel
+            onClose={() => setShowRecommendations(false)}
+            onFlyTo={handleFlyTo}
+          />
+        )}
+        {showRankings && (
+          <RankingsPanel
+            onClose={() => setShowRankings(false)}
+            onSelectSchool={(s) => {
+              setShowRankings(false);
+              setSelectedSchool(s);
+              setViewMode("map");
+            }}
+          />
+        )}
         {showRadiusPanel && (
           <RadiusPanel
             pin={droppedPin}
@@ -392,7 +486,7 @@ export default function App() {
             setRadiusKm={setRadiusKm}
             schools={schools}
             propertyPrices={propertyPrices}
-            onClose={() => { setDroppedPin(null); }}
+            onClose={() => setDroppedPin(null)}
             onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); }}
           />
         )}
