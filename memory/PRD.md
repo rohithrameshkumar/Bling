@@ -20,7 +20,12 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - 300 schools plotted on OpenStreetMap (Chennai-focused auto-zoom)
 - Color-coded markers: CBSE (orange), IB (purple), IGCSE (blue), ICSE (green), dual-board variants
 - Popup on hover/click with school name, area, fee range, board
-- **ALL 300 coordinates are UNIQUE and distributed across actual neighborhoods** (Fixed 2026-03-06)
+- ALL 300 coordinates are UNIQUE and distributed across actual neighborhoods
+
+### Dynamic Viewport Stats (2026-03-06)
+- Stats bar, board breakdown, school count ALL update dynamically as user pans/zooms map
+- Shows "In View / total" counts (e.g., "288 In View / 300 total")
+- Computed client-side from schools within current map bounds
 
 ### Filters (Left Sidebar)
 - Board Type: CBSE, IB, IGCSE, ICSE, CBSE+IB, CBSE+IGCSE
@@ -29,47 +34,76 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - Text search by school name, area, management
 - Reset all filters button
 
-### Stats Bar
-- Total schools visible, avg annual fee, highest density zone
-- Board breakdown counts, new site opportunities count
+### Demographic Overlay (2026-03-06)
+- Toggle button in header: "Demographics"
+- Dropdown to select metric: Population Density, Household Income, Education Index
+- 33 Chennai areas displayed as colored circles on map
+- Color gradient from low to high values per metric
+- Popup with area name, zone, metric value, and residential growth
+
+### Drop-a-Pin with Coordinate Input (2026-03-06)
+- "Drop Pin" button activates crosshair click mode
+- NEW: Globe icon button opens coordinate input dropdown
+- Enter lat/lng manually and click "Go" to drop pin at exact coordinates
+- Both methods show radius analysis panel with competition breakdown
+
+### Admin Panel (2026-03-06)
+- Full CRUD: Add, Edit, Delete schools
+- Form with all fields: name, area, address, board, zone, lat/lng, fees, etc.
+- Edit button on school detail panel and in table view rows
+- Delete with confirmation dialog
+
+### Bulk Upload (2026-03-06)
+- Upload .xlsx file to add schools in bulk
+- Intelligent column mapping (School Name, Area, Board, etc.)
+- Shows inserted count, total rows, and any errors
+
+### Fee Trend Chart (2026-03-06)
+- Collapsible section in school detail panel
+- Bar chart showing estimated fees from 2020 to 2026
+- Based on ~8% annual fee escalation from current fee
+
+### Share Link (2026-03-06)
+- Share button copies URL with current filter state to clipboard
+- Shows "Copied!" feedback
 
 ### School Density Heatmap
-- Toggle button in header: "Heatmap / Hide Heatmap"
-- Uses leaflet.heat library to render density gradient
-- Respects current filtered school set
+- Toggle button in header
+- leaflet.heat gradient: Blue (low) → Orange (medium) → Red (high)
 
-### Drop-a-Pin Radius Competitor Analysis
-- "Drop a Pin" button activates crosshair mode
-- Click anywhere to drop a pin with radius circle
-- Radius Analysis panel with slider (1–15 km), competition breakdown, school list sorted by distance
+### Radius Competitor Analysis
+- Drop a pin or enter coordinates
+- Radius slider (1–15 km), competition breakdown, school list by distance
 
 ### Revenue Projection Calculator
-- Embedded in site detail panel (expandable accordion)
-- 4 adjustable sliders: Year 1 Enrollment, Annual Fee, Growth %, Fee Escalation %
-- 5-year projection table with Revenue, Cost, EBITDA
+- In site detail panel (expandable)
+- 4 sliders, 5-year projection table with Revenue, Cost, EBITDA
 
 ### School Detail Panel (slide-in)
-- School name, board, zone, address, fee highlight, tier badge
+- School name, board, zone, address, fee, tier badge
 - Student strength, management, highlights, Google Maps link
+- Edit button, Fee Trend chart toggle
 
-### New School Site Analysis (7 sites marked as red stars)
-- Siruseri–Navallur (9.5), Sholinganallur–Perumbakkam (9.2), Perungalathur (8.7), etc.
+### New School Site Analysis (7 sites)
+- Red star markers with opportunity scores
 
 ### Table View
-- Sortable columns, pagination (30/page), click to open detail
+- Sortable columns, pagination, edit buttons per row
 
 ### Excel Download
-- Backend endpoint `/api/schools/download` with all filters applied
+- Backend endpoint with all filters applied
 
 ## API Endpoints
 - `GET /api/schools` — filtered school list
 - `GET /api/schools/stats` — stats & counts
 - `GET /api/schools/download` — Excel export
-- `GET /api/sites` — 7 potential new school sites
 - `GET /api/schools/meta` — distinct boards/zones/tiers
-
-## Bug Fixes
-- **2026-03-06**: Fixed all 300 school coordinates — eliminated duplicate coordinates (was 131 unique, now 300 unique). Schools correctly distributed across Chennai neighborhoods using area-level geocoding with spiral offsets.
+- `GET /api/sites` — 7 potential new school sites
+- `POST /api/schools` — create a school (Admin)
+- `PUT /api/schools/{id}` — update a school (Admin)
+- `DELETE /api/schools/{id}` — delete a school (Admin)
+- `POST /api/schools/upload` — bulk upload Excel (Admin)
+- `GET /api/demographics` — 33 Chennai area demographics
 
 ## P0/P1/P2 Backlog
 
@@ -83,14 +117,15 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - [x] Heatmap layer
 - [x] Radius analysis with drop-a-pin
 - [x] Revenue projection calculator
-- [x] **Fix duplicate/incorrect school coordinates**
-
-### P1
-- [ ] Fee trend chart (2020-2026)
-- [ ] Share/embed map link
+- [x] Fix duplicate/incorrect school coordinates
+- [x] Dynamic viewport stats
+- [x] Coordinate input for pin drop
+- [x] Admin panel (add/edit/delete)
+- [x] Bulk upload
+- [x] Demographic overlay
+- [x] Fee trend chart
+- [x] Share link
 
 ### P2
-- [ ] Admin: add/edit/delete schools
-- [ ] Demographic overlay (population density, income)
 - [ ] Compare two schools side-by-side
 - [ ] School ranking system
