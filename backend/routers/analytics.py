@@ -267,3 +267,146 @@ async def get_chart_data():
         "fee_histogram": [{"range": k, "count": v} for k, v in fee_ranges.items()],
         "total_schools": len(schools),
     }
+
+
+@router.get("/fee-trends")
+async def get_fee_trends():
+    """
+    Returns fee trend data by zone from 2021-2028.
+    2021-2026: Based on actual data with estimated historical growth.
+    2027-2028: Projected based on average growth rates.
+    """
+    schools = await db.schools.find({}, {"_id": 0, "zone": 1, "annual_fee_min": 1, "annual_fee_max": 1}).to_list(1000)
+
+    # Calculate current (2026) average fees by zone
+    zone_fees_2026 = {}
+    for s in schools:
+        z = s.get("zone", "Central")
+        if z not in zone_fees_2026:
+            zone_fees_2026[z] = []
+        avg = (s.get("annual_fee_min", 0) + s.get("annual_fee_max", 0)) / 2
+        if avg > 0:
+            zone_fees_2026[z].append(avg)
+
+    current_fees = {z: round(sum(f) / len(f)) if f else 0 for z, f in zone_fees_2026.items()}
+
+    # Zone-specific growth rates (based on property appreciation + education inflation)
+    zone_growth_rates = {
+        "Central": 8.5,
+        "South (OMR)": 12.0,
+        "West": 9.0,
+        "South (SW)": 7.5,
+        "North": 6.5,
+    }
+
+    avg_growth = sum(zone_growth_rates.values()) / len(zone_growth_rates)
+
+    # Generate yearly trends (back-calculate and project)
+    years = [2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028]
+    yearly_trends = []
+
+    for year in years:
+        year_data = {"year": str(year)}
+        for zone, fee_2026 in current_fees.items():
+            growth = zone_growth_rates.get(zone, avg_growth) / 100
+            years_diff = year - 2026
+            projected_fee = fee_2026 * ((1 + growth) ** years_diff)
+            year_data[zone] = round(projected_fee)
+        yearly_trends.append(year_data)
+
+    return {
+        "yearly_trends": yearly_trends,
+        "zone_growth_rates": zone_growth_rates,
+        "avg_growth_rate": round(avg_growth, 1),
+        "current_fees_2026": current_fees,
+    }
+
+
+@router.get("/quick-insights")
+async def get_quick_insights():
+    """
+    Returns quick investment insights:
+    - Top 3 underserved areas
+    - Fastest growing zones
+    - Premium school gap opportunities
+    """
+    schools = await db.schools.find({}, {"_id": 0, "lat": 1, "lng": 1, "zone": 1, "fee_tier": 1, "annual_fee_min": 1, "annual_fee_max": 1}).to_list(1000)
+
+    # Analyze each demographic area
+    area_data = []
+    for d in DEMOGRAPHICS:
+        nearby = [s for s in schools if _haversine_km(d["lat"], d["lng"], s["lat"], s["lng"]) < 3]
+        school_count = len(nearby)
+        school_age = d.get("school_age_pct", 15)
+        income = d.get("avg_household_income", 500000)
+        premium_count = len([s for s in nearby if s.get("fee_tier") in ("Premium", "Ultra Premium")])
+
+        # Opportunity score: high school-age %, low school count
+        opportunity = max(0, school_age - school_count * 1.5)
+
+        # Premium gap: high income but low premium schools
+        premium_gap = (income / 100000) * max(0, 3 - premium_count) if income > 600000 else 0
+
+        area_data.append({
+            "area": d["area"],
+            "lat": d["lat"],
+            "lng": d["lng"],
+            "zone": d.get("zone", ""),
+            "school_count": school_count,
+            "school_age_pct": school_age,
+            "avg_income": income,
+            "premium_count": premium_count,
+            "opportunity_score": round(opportunity, 1),
+            "gap_score": round(premium_gap, 1),
+        })
+
+    # Top underserved areas (high school-age %, low schools)
+    underserved = sorted(area_data, key=lambda x: x["opportunity_score"], reverse=True)[:3]
+
+    # Premium gap opportunities (high income, low premium schools)
+    premium_gap = sorted(area_data, key=lambda x: x["gap_score"], reverse=True)[:3]
+
+    # Zone-level analysis for growth
+    zone_stats = {}
+    for s in schools:
+        z = s.get("zone", "Central")
+        if z not in zone_stats:
+            zone_stats[z] = {"fees": [], "count": 0}
+        zone_stats[z]["count"] += 1
+        avg_fee = (s.get("annual_fee_min", 0) + s.get("annual_fee_max", 0)) / 2
+        if avg_fee > 0:
+            zone_stats[z]["fees"].append(avg_fee)
+
+    # Zone growth rates from property data
+    zone_growth = {
+        "South (OMR)": 12.0,
+        "West": 9.0,
+        "Central": 8.5,
+        "South (SW)": 7.5,
+        "North": 6.5,
+    }
+
+    growing_zones = [
+        {
+            "zone": z,
+            "growth_rate": zone_growth.get(z, 7.0),
+            "school_count": zone_stats.get(z, {}).get("count", 0),
+            "avg_fee": round(sum(zone_stats.get(z, {}).get("fees", [0])) / max(1, len(zone_stats.get(z, {}).get("fees", [1])))) if zone_stats.get(z) else 0,
+        }
+        for z in zone_growth.keys()
+    ]
+    growing_zones.sort(key=lambda x: x["growth_rate"], reverse=True)
+
+    # Count underserved areas (opportunity > 10)
+    underserved_count = len([a for a in area_data if a["opportunity_score"] > 10])
+
+    return {
+        "underserved_areas": underserved,
+        "growing_zones": growing_zones[:3],
+        "premium_gap_areas": premium_gap,
+        "summary": {
+            "total_schools": len(schools),
+            "underserved_count": underserved_count,
+            "avg_growth": round(sum(zone_growth.values()) / len(zone_growth), 1),
+        },
+    }

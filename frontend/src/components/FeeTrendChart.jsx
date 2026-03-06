@@ -1,57 +1,103 @@
-import React, { useMemo } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import axios from "axios";
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from "recharts";
 
-function fmtCr(v) {
-  if (v >= 10000000) return `${(v / 10000000).toFixed(1)} Cr`;
+const API = process.env.REACT_APP_BACKEND_URL;
+
+const ZONE_COLORS = {
+  Central: "#2563EB",
+  North: "#F97316",
+  "South (OMR)": "#16A34A",
+  "South (SW)": "#9333EA",
+  West: "#0891B2",
+};
+
+function fmtFee(v) {
+  if (!v) return "0";
   if (v >= 100000) return `${(v / 100000).toFixed(1)}L`;
   if (v >= 1000) return `${(v / 1000).toFixed(0)}K`;
-  return `${v}`;
+  return String(v);
 }
 
-export default function FeeTrendChart({ school }) {
-  const data = useMemo(() => {
-    const currentAvg = (school.annual_fee_min + school.annual_fee_max) / 2;
-    const years = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
-    const growthRate = 0.08;
-    return years.map((yr) => {
-      const yearsBack = 2026 - yr;
-      const fee = Math.round(currentAvg / Math.pow(1 + growthRate, yearsBack));
-      return { year: yr, fee };
-    });
-  }, [school]);
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: "#1E293B", color: "#F1F5F9", padding: "10px 14px", borderRadius: 8, fontSize: 12, boxShadow: "0 4px 12px rgba(0,0,0,.3)" }}>
+      <div style={{ fontWeight: 700, marginBottom: 4, borderBottom: "1px solid #475569", paddingBottom: 4 }}>{label}</div>
+      {payload.map((p, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+          <div style={{ width: 10, height: 10, borderRadius: "50%", background: p.color }} />
+          <span style={{ color: "#94A3B8" }}>{p.name}:</span>
+          <strong>INR {fmtFee(p.value)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+};
 
-  const maxFee = Math.max(...data.map((d) => d.fee));
-  const minFee = Math.min(...data.map((d) => d.fee));
+export default function FeeTrendChart({ height = 280 }) {
+  const [trendData, setTrendData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchTrendData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const r = await axios.get(`${API}/api/analytics/fee-trends`);
+      setTrendData(r.data);
+    } catch (e) {
+      console.error("Failed to fetch fee trends", e);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchTrendData();
+  }, [fetchTrendData]);
+
+  if (loading || !trendData) {
+    return (
+      <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "#9CA3AF" }}>
+        Loading fee trends...
+      </div>
+    );
+  }
 
   return (
-    <div data-testid="fee-trend-chart" style={{ padding: 0 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: ".7px", marginBottom: 10 }}>
-        Fee Trend (2020–2026)
-      </div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 100 }}>
-        {data.map((d, i) => {
-          const pct = maxFee === minFee ? 100 : ((d.fee - minFee * 0.7) / (maxFee - minFee * 0.7)) * 100;
-          const isLast = i === data.length - 1;
-          return (
-            <div key={d.year} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-              <span style={{ fontSize: 9, fontWeight: 700, color: isLast ? "#2563EB" : "#9CA3AF" }}>
-                {fmtCr(d.fee)}
-              </span>
-              <div style={{
-                width: "100%", maxWidth: 28,
-                height: `${Math.max(pct, 8)}%`,
-                background: isLast ? "linear-gradient(180deg, #2563EB, #3B82F6)" : "#E5E7EB",
-                borderRadius: "4px 4px 0 0",
-                transition: "height .4s ease",
-              }} />
-              <span style={{ fontSize: 9, color: isLast ? "#2563EB" : "#6B7280", fontWeight: isLast ? 700 : 500 }}>
-                {String(d.year).slice(2)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ fontSize: 10, color: "#9CA3AF", marginTop: 8 }}>
-        * Estimated at ~8% annual fee escalation. Actual may vary.
+    <div>
+      <ResponsiveContainer width="100%" height={height}>
+        <AreaChart data={trendData.yearly_trends} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+          <defs>
+            {Object.entries(ZONE_COLORS).map(([zone, color]) => (
+              <linearGradient key={zone} id={`gradient-${zone.replace(/[^a-zA-Z]/g, '')}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={color} stopOpacity={0.4} />
+                <stop offset="95%" stopColor={color} stopOpacity={0.05} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+          <XAxis dataKey="year" tick={{ fontSize: 11 }} />
+          <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => fmtFee(v)} />
+          <Tooltip content={<CustomTooltip />} />
+          <Legend wrapperStyle={{ fontSize: 10, paddingTop: 10 }} />
+          {Object.entries(ZONE_COLORS).map(([zone, color]) => (
+            <Area
+              key={zone}
+              type="monotone"
+              dataKey={zone}
+              name={zone}
+              stroke={color}
+              fill={`url(#gradient-${zone.replace(/[^a-zA-Z]/g, '')})`}
+              strokeWidth={2}
+              dot={{ fill: color, strokeWidth: 1, r: 3 }}
+              activeDot={{ r: 5, strokeWidth: 0 }}
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+      <div style={{ fontSize: 9, color: "#9CA3AF", marginTop: 6, textAlign: "center" }}>
+        * Projections based on {trendData.avg_growth_rate}% average annual growth (2021-2026 actual + 2027-2028 projected)
       </div>
     </div>
   );

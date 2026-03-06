@@ -25,6 +25,7 @@ export default function ComparisonPanel({ onClose, schools }) {
   const [selected, setSelected] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   const fetchRankings = useCallback(async () => {
     setLoading(true);
@@ -50,6 +51,27 @@ export default function ComparisonPanel({ onClose, schools }) {
       if (prev.length >= 3) return prev;
       return [...prev, school];
     });
+  };
+
+  const handleExportPDF = async () => {
+    if (selected.length < 2) return;
+    setExporting(true);
+    try {
+      const response = await axios.post(`${API}/api/reports/comparison`, {
+        school_ids: selected.map((s) => s.id),
+      }, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: "application/pdf" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `RoRa_School_Comparison_${selected.length}schools.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error("Export failed", e);
+    }
+    setExporting(false);
   };
 
   // Build radar data
@@ -200,6 +222,38 @@ export default function ComparisonPanel({ onClose, schools }) {
                     </tbody>
                   </table>
                 </div>
+
+                {/* Export PDF Button */}
+                <button
+                  onClick={handleExportPDF}
+                  disabled={exporting || selected.length < 2}
+                  data-testid="export-comparison-pdf"
+                  style={{
+                    width: "100%",
+                    padding: "10px 0",
+                    marginTop: 12,
+                    border: "none",
+                    borderRadius: 8,
+                    background: (exporting || selected.length < 2) ? "#94A3B8" : "linear-gradient(135deg, #1E3A5F, #2563EB)",
+                    color: "#fff",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: (exporting || selected.length < 2) ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    transition: "opacity .15s",
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                  </svg>
+                  {exporting ? "Exporting..." : "Export Comparison as PDF"}
+                </button>
               </div>
             )}
 

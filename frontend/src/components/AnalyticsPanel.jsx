@@ -5,6 +5,7 @@ import {
   PieChart, Pie, Cell, Legend, Treemap, ScatterChart, Scatter, ZAxis,
   AreaChart, Area, LineChart, Line, RadialBarChart, RadialBar
 } from "recharts";
+import FeeTrendChart from "./FeeTrendChart";
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -305,6 +306,12 @@ export default function AnalyticsPanel({ onClose }) {
                   />
                 </LineChart>
               </ResponsiveContainer>
+            </div>
+
+            {/* Fee Trend Chart (2021-2028) */}
+            <div className="chart-card" data-testid="chart-fee-trend">
+              <div className="chart-title">Fee Trends by Zone (2021-2028)</div>
+              <FeeTrendChart height={260} />
             </div>
           </>
         )}

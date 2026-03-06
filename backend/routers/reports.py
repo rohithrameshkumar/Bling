@@ -373,3 +373,225 @@ async def generate_report(req: ReportRequest):
 @router.post("/report")
 async def generate_report_legacy(req: ReportRequest):
     return await generate_report(req)
+
+
+class ComparisonRequest(BaseModel):
+    school_ids: List[int]
+
+
+# Score breakdown helper (same logic as rankings)
+def _calc_score_breakdown(s):
+    BOARD_SCORES = {"IB": 95, "IGCSE": 90, "CBSE+IB": 88, "CBSE+IGCSE": 82, "ICSE": 78, "CBSE": 70}
+    TIER_SCORES = {"Ultra Premium": 95, "Premium": 85, "Upper Mid": 70, "Mid-Range": 55, "Budget (Govt)": 40}
+    ZONE_SCORES = {"South (OMR)": 90, "Central": 85, "West": 75, "South (SW)": 70, "North": 60}
+    MGMT_SCORES = {"Trust": 85, "Corporate": 80, "Society": 75, "Government": 60}
+
+    fee_avg = (s.get("annual_fee_min", 0) + s.get("annual_fee_max", 0)) / 2
+    fee_score = min(100, max(0, fee_avg / 2000))
+    strength_score = min(100, (s.get("student_strength", 1000) / 50))
+    board_score = BOARD_SCORES.get(s.get("board"), 70)
+    zone_score = ZONE_SCORES.get(s.get("zone"), 60)
+    tier_score = TIER_SCORES.get(s.get("fee_tier"), 55)
+    mgmt_score = MGMT_SCORES.get(s.get("management"), 70)
+
+    composite = round(
+        fee_score * 0.20 + strength_score * 0.15 + board_score * 0.25 +
+        zone_score * 0.15 + tier_score * 0.15 + mgmt_score * 0.10
+    )
+
+    return {
+        "composite_score": composite,
+        "fee": round(fee_score),
+        "strength": round(strength_score),
+        "board": round(board_score),
+        "zone": round(zone_score),
+        "tier": round(tier_score),
+        "management": round(mgmt_score),
+    }
+
+
+@router.post("/comparison")
+async def generate_comparison_pdf(req: ComparisonRequest):
+    """Generate a PDF comparison report for selected schools."""
+
+    # Fetch selected schools
+    schools = await db.schools.find(
+        {"id": {"$in": req.school_ids}},
+        {"_id": 0}
+    ).to_list(3)
+
+    if len(schools) < 2:
+        return {"error": "At least 2 schools required for comparison"}
+
+    # Calculate scores for each school
+    for s in schools:
+        breakdown = _calc_score_breakdown(s)
+        s["composite_score"] = breakdown["composite_score"]
+        s["score_breakdown"] = breakdown
+
+    # Build PDF
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1.5*cm, bottomMargin=1.5*cm,
+                            leftMargin=1.5*cm, rightMargin=1.5*cm)
+
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle("Brand", parent=styles["Title"], textColor=colors.HexColor(BRAND),
+                              fontSize=20, spaceAfter=4, fontName="Helvetica-Bold"))
+    styles.add(ParagraphStyle("SubBrand", parent=styles["Normal"], textColor=colors.HexColor(ACCENT),
+                              fontSize=11, fontName="Helvetica-Bold", spaceAfter=12))
+    styles.add(ParagraphStyle("SectionHead", parent=styles["Heading2"], textColor=colors.HexColor(BRAND),
+                              fontSize=13, spaceBefore=14, spaceAfter=8, fontName="Helvetica-Bold"))
+    styles.add(ParagraphStyle("BodyText2", parent=styles["Normal"], fontSize=10, leading=14,
+                              spaceAfter=6, textColor=colors.HexColor("#374151")))
+    styles.add(ParagraphStyle("Small", parent=styles["Normal"], fontSize=8, leading=10,
+                              textColor=colors.HexColor("#9CA3AF")))
+
+    elems = []
+
+    # Header
+    elems.append(Paragraph("RoRa's School Intelligence Package", styles["Brand"]))
+    elems.append(Paragraph("School Comparison Report", styles["SubBrand"]))
+    elems.append(HRFlowable(width="100%", thickness=2, color=colors.HexColor(BRAND), spaceAfter=12))
+
+    # Report meta
+    now = datetime.now().strftime("%d %b %Y, %I:%M %p")
+    meta_data = [
+        ["Report Date:", now, "Schools Compared:", str(len(schools))],
+    ]
+    t = Table(meta_data, colWidths=[80, 200, 100, 80])
+    t.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#6B7280")),
+        ("TEXTCOLOR", (2, 0), (2, -1), colors.HexColor("#6B7280")),
+        ("FONTNAME", (1, 0), (1, -1), "Helvetica-Bold"),
+        ("FONTNAME", (3, 0), (3, -1), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(t)
+    elems.append(Spacer(1, 10))
+
+    # Schools Overview Section
+    elems.append(Paragraph("Schools Overview", styles["SectionHead"]))
+
+    # Build comparison table
+    headers = ["Metric"] + [s["name"][:25] for s in schools]
+    compare_data = [headers]
+
+    metrics = [
+        ("Composite Score", lambda s: f"{s['composite_score']}/100"),
+        ("Board", lambda s: s.get("board", "N/A")),
+        ("Zone", lambda s: s.get("zone", "N/A")),
+        ("Fee Tier", lambda s: s.get("fee_tier", "N/A")),
+        ("Fee Range", lambda s: f"{_fmt_inr(s.get('annual_fee_min', 0))}-{_fmt_inr(s.get('annual_fee_max', 0))}"),
+        ("Students", lambda s: str(s.get("student_strength", "N/A"))),
+        ("Area", lambda s: s.get("area", "N/A")),
+        ("Management", lambda s: s.get("management", "N/A")),
+    ]
+
+    for label, fn in metrics:
+        row = [label] + [fn(s) for s in schools]
+        compare_data.append(row)
+
+    # Dynamic column widths based on number of schools
+    col_widths = [80] + [(A4[0] - 4*cm - 80) / len(schools)] * len(schools)
+    ct = Table(compare_data, colWidths=col_widths)
+    ct.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elems.append(ct)
+    elems.append(Spacer(1, 12))
+
+    # Score Breakdown Section
+    elems.append(Paragraph("Score Breakdown Analysis", styles["SectionHead"]))
+
+    score_headers = ["Factor", "Weight"] + [s["name"][:20] for s in schools]
+    score_data = [score_headers]
+
+    factors = [
+        ("Fee Level", "20%", "fee"),
+        ("Student Strength", "15%", "strength"),
+        ("Board Prestige", "25%", "board"),
+        ("Zone Quality", "15%", "zone"),
+        ("Fee Tier", "15%", "tier"),
+        ("Management", "10%", "management"),
+    ]
+
+    for label, weight, key in factors:
+        row = [label, weight] + [f"{s['score_breakdown'][key]}/100" for s in schools]
+        score_data.append(row)
+
+    # Total row
+    total_row = ["COMPOSITE SCORE", "100%"] + [f"{s['composite_score']}/100" for s in schools]
+    score_data.append(total_row)
+
+    st = Table(score_data, colWidths=[100, 50] + [(A4[0] - 4*cm - 150) / len(schools)] * len(schools))
+    st.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(ACCENT)),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#FFF7ED")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#1E3A5F")),
+        ("TEXTCOLOR", (0, -1), (-1, -1), colors.white),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elems.append(st)
+    elems.append(Spacer(1, 12))
+
+    # Summary Section
+    elems.append(Paragraph("Summary & Recommendation", styles["SectionHead"]))
+
+    # Find highest scorer
+    best_school = max(schools, key=lambda s: s["composite_score"])
+    summary_text = (
+        f"Based on our 6-factor composite scoring model, <b>{best_school['name']}</b> "
+        f"ranks highest with a score of <b>{best_school['composite_score']}/100</b>. "
+        f"This school excels particularly in "
+    )
+
+    # Find top 2 factors for best school
+    breakdown = best_school["score_breakdown"]
+    factor_scores = [(k, v) for k, v in breakdown.items() if k != "composite_score"]
+    top_factors = sorted(factor_scores, key=lambda x: x[1], reverse=True)[:2]
+    factor_names = {"fee": "fee level", "strength": "student strength", "board": "board prestige",
+                    "zone": "zone quality", "tier": "fee tier positioning", "management": "management quality"}
+    summary_text += f"{factor_names.get(top_factors[0][0], top_factors[0][0])} and {factor_names.get(top_factors[1][0], top_factors[1][0])}."
+
+    elems.append(Paragraph(summary_text, styles["BodyText2"]))
+
+    # Disclaimer
+    elems.append(Spacer(1, 20))
+    elems.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E5E7EB"), spaceAfter=8))
+    elems.append(Paragraph(
+        "Disclaimer: This comparison report is generated by RoRa's School Intelligence Package. "
+        "Scores are calculated using our proprietary 6-factor model and should be used as one of many "
+        "inputs in the school selection process. Please visit schools and verify data independently.",
+        styles["Small"]
+    ))
+    elems.append(Paragraph(
+        f"Generated on {now} | RoRa's School Intelligence Package 2026",
+        ParagraphStyle("Footer", parent=styles["Small"], alignment=TA_CENTER, spaceBefore=6)
+    ))
+
+    doc.build(elems)
+    buf.seek(0)
+
+    filename = f"RoRa_School_Comparison_{len(schools)}schools_{datetime.now().strftime('%Y%m%d')}.pdf"
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
