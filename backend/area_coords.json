@@ -1,0 +1,394 @@
+{
+  "Mylapore": {
+    "lat": 13.033,
+    "lng": 80.27
+  },
+  "Adyar": {
+    "lat": 13.003,
+    "lng": 80.256
+  },
+  "Sholinganallur": {
+    "lat": 12.9,
+    "lng": 80.228
+  },
+  "Avadi": {
+    "lat": 13.115,
+    "lng": 80.097
+  },
+  "Perambur": {
+    "lat": 13.112,
+    "lng": 80.245
+  },
+  "Anna Nagar": {
+    "lat": 13.085,
+    "lng": 80.21
+  },
+  "Velachery": {
+    "lat": 12.98,
+    "lng": 80.22
+  },
+  "Porur": {
+    "lat": 13.035,
+    "lng": 80.158
+  },
+  "Kilpauk": {
+    "lat": 13.078,
+    "lng": 80.24
+  },
+  "Tambaram": {
+    "lat": 12.925,
+    "lng": 80.118
+  },
+  "Poonamallee": {
+    "lat": 13.048,
+    "lng": 80.1
+  },
+  "Nungambakkam": {
+    "lat": 13.058,
+    "lng": 80.242
+  },
+  "Ambattur": {
+    "lat": 13.114,
+    "lng": 80.16
+  },
+  "Madipakkam": {
+    "lat": 12.963,
+    "lng": 80.198
+  },
+  "Chromepet": {
+    "lat": 12.952,
+    "lng": 80.142
+  },
+  "Kolathur": {
+    "lat": 13.122,
+    "lng": 80.218
+  },
+  "Chetpet": {
+    "lat": 13.073,
+    "lng": 80.244
+  },
+  "Guindy": {
+    "lat": 13.008,
+    "lng": 80.222
+  },
+  "Korattur": {
+    "lat": 13.118,
+    "lng": 80.2
+  },
+  "Egmore": {
+    "lat": 13.072,
+    "lng": 80.262
+  },
+  "Vepery": {
+    "lat": 13.09,
+    "lng": 80.268
+  },
+  "Thiruverkadu": {
+    "lat": 13.082,
+    "lng": 80.108
+  },
+  "Kelambakkam": {
+    "lat": 12.789,
+    "lng": 80.218
+  },
+  "Mogappair": {
+    "lat": 13.088,
+    "lng": 80.172
+  },
+  "Coimbatore (feeder)": {
+    "lat": 11.017,
+    "lng": 76.957
+  },
+  "Taramani": {
+    "lat": 12.99,
+    "lng": 80.243
+  },
+  "Mogappair East": {
+    "lat": 13.092,
+    "lng": 80.178
+  },
+  "Perungudi": {
+    "lat": 12.958,
+    "lng": 80.241
+  },
+  "Gopalapuram": {
+    "lat": 13.06,
+    "lng": 80.258
+  },
+  "Sriperumbudur": {
+    "lat": 12.965,
+    "lng": 79.941
+  },
+  "Saidapet": {
+    "lat": 13.023,
+    "lng": 80.23
+  },
+  "Adambakkam": {
+    "lat": 12.99,
+    "lng": 80.205
+  },
+  "Selaiyur": {
+    "lat": 12.912,
+    "lng": 80.145
+  },
+  "Semmancheri": {
+    "lat": 12.83,
+    "lng": 80.229
+  },
+  "Kolapakkam": {
+    "lat": 12.98,
+    "lng": 80.165
+  },
+  "Injambakkam": {
+    "lat": 12.917,
+    "lng": 80.25
+  },
+  "MRC Nagar": {
+    "lat": 13.022,
+    "lng": 80.28
+  },
+  "Ayanambakkam": {
+    "lat": 13.087,
+    "lng": 80.178
+  },
+  "Anna Nagar West": {
+    "lat": 13.085,
+    "lng": 80.195
+  },
+  "Sowcarpet": {
+    "lat": 13.094,
+    "lng": 80.282
+  },
+  "Ashok Nagar": {
+    "lat": 13.038,
+    "lng": 80.21
+  },
+  "Gerugambakkam": {
+    "lat": 13.01,
+    "lng": 80.115
+  },
+  "Siruseri": {
+    "lat": 12.825,
+    "lng": 80.22
+  },
+  "Besant Nagar": {
+    "lat": 13.0,
+    "lng": 80.267
+  },
+  "Pallavaram": {
+    "lat": 12.968,
+    "lng": 80.148
+  },
+  "Puzhal": {
+    "lat": 13.14,
+    "lng": 80.205
+  },
+  "Kattankulathur": {
+    "lat": 12.818,
+    "lng": 80.04
+  },
+  "Virugambakkam": {
+    "lat": 13.05,
+    "lng": 80.19
+  },
+  "Royapuram": {
+    "lat": 13.112,
+    "lng": 80.293
+  },
+  "Pallikaranai": {
+    "lat": 12.94,
+    "lng": 80.21
+  },
+  "Chengalpattu": {
+    "lat": 12.695,
+    "lng": 79.985
+  },
+  "Near Bangalore": {
+    "lat": 12.897,
+    "lng": 80.127
+  },
+  "Mettupalayam (Chennai feeder)": {
+    "lat": 11.3,
+    "lng": 76.94
+  },
+  "Thoraipakkam": {
+    "lat": 12.943,
+    "lng": 80.232
+  },
+  "Purasaiwakkam": {
+    "lat": 13.09,
+    "lng": 80.26
+  },
+  "Medavakkam": {
+    "lat": 12.92,
+    "lng": 80.19
+  },
+  "Ooty (Chennai feeder)": {
+    "lat": 11.41,
+    "lng": 76.695
+  },
+  "Thiruvanmiyur": {
+    "lat": 12.979,
+    "lng": 80.26
+  },
+  "Kotturpuram": {
+    "lat": 12.987,
+    "lng": 80.24
+  },
+  "Royapettah": {
+    "lat": 13.053,
+    "lng": 80.267
+  },
+  "Nandanam": {
+    "lat": 13.028,
+    "lng": 80.237
+  },
+  "Madhavaram": {
+    "lat": 13.155,
+    "lng": 80.232
+  },
+  "CIT Nagar": {
+    "lat": 13.011,
+    "lng": 80.237
+  },
+  "Kovur": {
+    "lat": 12.942,
+    "lng": 80.108
+  },
+  "Perumbakkam": {
+    "lat": 12.91,
+    "lng": 80.198
+  },
+  "Maduravoyal": {
+    "lat": 13.06,
+    "lng": 80.17
+  },
+  "Karapakkam": {
+    "lat": 12.928,
+    "lng": 80.235
+  },
+  "Mugappair": {
+    "lat": 13.085,
+    "lng": 80.174
+  },
+  "Fort": {
+    "lat": 13.083,
+    "lng": 80.286
+  },
+  "KK Nagar": {
+    "lat": 13.035,
+    "lng": 80.213
+  },
+  "Guduvanchery": {
+    "lat": 12.845,
+    "lng": 80.058
+  },
+  "Mogappair West": {
+    "lat": 13.088,
+    "lng": 80.168
+  },
+  "Pattabiram": {
+    "lat": 13.118,
+    "lng": 80.07
+  },
+  "West Tambaram": {
+    "lat": 12.93,
+    "lng": 80.102
+  },
+  "Nanganallur": {
+    "lat": 12.98,
+    "lng": 80.195
+  },
+  "Perungalathur": {
+    "lat": 12.9,
+    "lng": 80.098
+  },
+  "Kancheepuram": {
+    "lat": 12.834,
+    "lng": 79.7
+  },
+  "Ponneri": {
+    "lat": 13.34,
+    "lng": 80.194
+  },
+  "Pammal": {
+    "lat": 12.976,
+    "lng": 80.135
+  },
+  "Uthiramerur": {
+    "lat": 12.615,
+    "lng": 79.755
+  },
+  "West Mambalam": {
+    "lat": 13.042,
+    "lng": 80.226
+  },
+  "St. Thomas Mount": {
+    "lat": 13.003,
+    "lng": 80.193
+  },
+  "Kundrathur": {
+    "lat": 12.995,
+    "lng": 80.095
+  },
+  "T. Nagar": {
+    "lat": 13.04,
+    "lng": 80.233
+  },
+  "Anna Nagar East": {
+    "lat": 13.088,
+    "lng": 80.218
+  },
+  "Mambakkam": {
+    "lat": 12.878,
+    "lng": 80.108
+  },
+  "Villivakkam": {
+    "lat": 13.107,
+    "lng": 80.215
+  },
+  "Saligramam": {
+    "lat": 13.052,
+    "lng": 80.2
+  },
+  "Gudiyatham": {
+    "lat": 12.53,
+    "lng": 78.87
+  },
+  "Hosur (feeder)": {
+    "lat": 12.735,
+    "lng": 77.83
+  },
+  "Coimbatore": {
+    "lat": 11.017,
+    "lng": 76.957
+  },
+  "Pondicherry (feeder)": {
+    "lat": 11.94,
+    "lng": 79.83
+  },
+  "Valasaravakkam": {
+    "lat": 13.04,
+    "lng": 80.18
+  },
+  "Manali": {
+    "lat": 13.168,
+    "lng": 80.262
+  },
+  "Chrompet": {
+    "lat": 12.952,
+    "lng": 80.14
+  },
+  "Santhome": {
+    "lat": 13.034,
+    "lng": 80.278
+  },
+  "Thousand Lights": {
+    "lat": 13.058,
+    "lng": 80.254
+  },
+  "Chennai Central": {
+    "lat": 13.082,
+    "lng": 80.275
+  }
+}

@@ -24,6 +24,24 @@ class TestHealthAndRoot:
         for school in data[:5]:
             assert "_id" not in school
 
+    def test_all_coordinates_unique(self):
+        """Critical test: Verify all 300 schools have unique lat/lng coordinates (main fix)"""
+        r = requests.get(f"{BASE_URL}/api/schools")
+        assert r.status_code == 200
+        data = r.json()
+        coords = [(s['lat'], s['lng']) for s in data]
+        unique_coords = set(coords)
+        assert len(unique_coords) == len(data), f"Expected {len(data)} unique coords, got {len(unique_coords)}"
+
+    def test_coordinates_valid_chennai_area(self):
+        """Verify coordinates are within Chennai metropolitan area"""
+        r = requests.get(f"{BASE_URL}/api/schools")
+        data = r.json()
+        # Chennai metro bounds approx: lat 12.6-13.4, lng 79.8-80.5
+        chennai_valid = sum(1 for s in data if 12.6 <= s['lat'] <= 13.4 and 79.8 <= s['lng'] <= 80.5)
+        # Allow some outside (boarding schools, feeder schools)
+        assert chennai_valid >= 280, f"Only {chennai_valid}/300 schools within Chennai area"
+
 
 class TestStats:
     def test_stats_total(self):
