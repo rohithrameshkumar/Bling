@@ -12,15 +12,19 @@ import RecommendationPanel from "./components/RecommendationPanel";
 import RankingsPanel from "./components/RankingsPanel";
 import ComparisonPanel from "./components/ComparisonPanel";
 import QuickInsights from "./components/QuickInsights";
+import AddSitePanel from "./components/AddSitePanel";
 import "./App.css";
 
 function AppContent() {
   const [showQuickInsights, setShowQuickInsights] = useState(true);
-  const [activeTab, setActiveTab] = useState(null); // 'analytics' | 'recommend' | 'rankings' | 'compare' | null
+  const [activeTab, setActiveTab] = useState(null);
+  const [showAddSite, setShowAddSite] = useState(false);
+  const [editingSite, setEditingSite] = useState(null);
   
   const {
     schools,
     sites,
+    potentialSites,
     meta,
     demographics,
     propertyPrices,
@@ -78,6 +82,7 @@ function AppContent() {
     handleAdminRefresh,
     handleFlyTo,
     setPinMode,
+    fetchPotentialSites,
   } = useApp();
 
   const showRadiusPanel = droppedPin !== null && !showAdmin && activeTab === null;
@@ -141,6 +146,19 @@ function AppContent() {
         </div>
 
         <div className="header-right">
+          {/* Add Site */}
+          <button
+            data-testid="add-site-btn"
+            className={`btn-header btn-header-accent ${showAddSite ? "btn-header-active" : ""}`}
+            onClick={() => { setShowAddSite(true); setEditingSite(null); }}
+            title="Add potential site"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span className="btn-label">Add Site</span>
+          </button>
+
           {/* Generate Report */}
           <button
             data-testid="generate-report-btn"
@@ -313,9 +331,11 @@ function AppContent() {
             <MapView
               schools={showSchools ? schools : []}
               sites={showSites ? sites : []}
+              potentialSites={potentialSites}
               loading={loading}
               onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setActiveTab(null); }}
               onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setActiveTab(null); }}
+              onEditPotentialSite={(s) => { setEditingSite(s); setShowAddSite(true); }}
               selectedSchool={selectedSchool}
               showHeatmap={showHeatmap}
               pinMode={pinMode}
@@ -404,6 +424,13 @@ function AppContent() {
             onClose={() => setSelectedSite(null)}
             type="site"
             propertyPrices={propertyPrices}
+          />
+        )}
+        {showAddSite && (
+          <AddSitePanel
+            onClose={() => { setShowAddSite(false); setEditingSite(null); }}
+            onSiteAdded={() => fetchPotentialSites()}
+            editingSite={editingSite}
           />
         )}
       </div>

@@ -65,6 +65,15 @@ function createSiteIcon() {
   });
 }
 
+function createPotentialSiteIcon(priority) {
+  const colors = { High: "#16A34A", Medium: "#F59E0B", Low: "#94A3B8" };
+  const color = colors[priority] || "#F59E0B";
+  return L.divIcon({
+    html: `<div class="potential-site-marker" style="border-color:${color}" title="Pipeline Site"><svg width="16" height="16" viewBox="0 0 24 24" fill="${color}" stroke="white" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3" fill="white"/></svg></div>`,
+    className: "", iconSize: [32, 32], iconAnchor: [16, 32], popupAnchor: [0, -32],
+  });
+}
+
 function createPinIcon() {
   return L.divIcon({
     html: `<div style="background:#2563EB;width:18px;height:18px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #2563EB,0 3px 10px rgba(37,99,235,.5)"></div>`,
@@ -331,8 +340,8 @@ function DemographicBubbleLayers({ demographics, metrics, active }) {
 // ── Main MapView ───────────────────────────────────────────────────────────
 
 export default function MapView({
-  schools, sites, loading,
-  onSelectSchool, onSelectSite, selectedSchool,
+  schools, sites, potentialSites = [], loading,
+  onSelectSchool, onSelectSite, onEditPotentialSite, selectedSchool,
   showHeatmap, pinMode, droppedPin, radiusKm, onPinDrop,
   onBoundsChange, demographics, showDemographics, demographicMetrics,
   demoDisplayMode, flyTarget,
@@ -415,6 +424,42 @@ export default function MapView({
                 Opportunity Score: <strong>{site.opportunity_score}/10</strong>
               </div>
               <div className="popup-meta">{site.recommended_fee}</div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {potentialSites.map((ps) => (
+          <Marker
+            key={`ps-${ps.id}`}
+            position={[ps.lat, ps.lng]}
+            icon={createPotentialSiteIcon(ps.priority)}
+            eventHandlers={{
+              click: (e) => {
+                if (pinMode) onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+              },
+            }}
+          >
+            <Popup>
+              <div className="popup-name" style={{ color: "#16A34A" }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#16A34A" stroke="none" style={{marginRight:4,verticalAlign:"middle"}}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/></svg>
+                {ps.location}
+              </div>
+              <div className="popup-meta">{ps.area || ps.model || ""}</div>
+              {ps.land_area_acres && <div className="popup-meta">Land: {ps.land_area_acres} acres</div>}
+              {ps.feasibility && (
+                <div className="popup-meta" style={{ marginTop: 4 }}>
+                  {ps.feasibility.is_viable ? <span style={{color:"#16A34A"}}>Viable</span> : <span style={{color:"#EF4444"}}>Needs Review</span>}
+                  {ps.feasibility.payback_years && <span> | Payback: {ps.feasibility.payback_years}yr</span>}
+                </div>
+              )}
+              <div style={{marginTop:6}}>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onEditPotentialSite && onEditPotentialSite(ps); }}
+                  style={{fontSize:11,padding:"2px 8px",background:"#F97316",color:"white",border:"none",borderRadius:4,cursor:"pointer"}}
+                >
+                  Edit Site
+                </button>
+              </div>
             </Popup>
           </Marker>
         ))}

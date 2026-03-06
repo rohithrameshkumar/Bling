@@ -9,6 +9,7 @@ from routers.demographics import router as demographics_router
 from routers.property_prices import router as property_prices_router
 from routers.analytics import router as analytics_router
 from routers.reports import router as reports_router
+from routers.potential_sites import router as potential_sites_router
 
 app = FastAPI(title="RoRa's School Intelligence Package")
 
@@ -33,6 +34,7 @@ app.include_router(demographics_router)
 app.include_router(property_prices_router)
 app.include_router(analytics_router)
 app.include_router(reports_router)
+app.include_router(potential_sites_router)
 
 
 @app.get("/api/")

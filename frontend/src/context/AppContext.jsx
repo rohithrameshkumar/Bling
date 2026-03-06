@@ -20,6 +20,7 @@ export function AppProvider({ children }) {
   const [meta, setMeta] = useState({ boards: [], zones: [], fee_tiers: [] });
   const [demographics, setDemographics] = useState([]);
   const [propertyPrices, setPropertyPrices] = useState([]);
+  const [potentialSites, setPotentialSites] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filter states
@@ -103,6 +104,15 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const fetchPotentialSites = useCallback(async () => {
+    try {
+      const r = await axios.get(`${API}/api/potential-sites`);
+      setPotentialSites(r.data);
+    } catch (e) {
+      console.error("Failed to fetch potential sites", e);
+    }
+  }, []);
+
   const fetchSchools = useCallback(async () => {
     setLoading(true);
     try {
@@ -125,7 +135,8 @@ export function AppProvider({ children }) {
     fetchSites();
     fetchDemographics();
     fetchPropertyPrices();
-  }, [fetchMeta, fetchSites, fetchDemographics, fetchPropertyPrices]);
+    fetchPotentialSites();
+  }, [fetchMeta, fetchSites, fetchDemographics, fetchPropertyPrices, fetchPotentialSites]);
 
   // Refetch schools when filters change
   useEffect(() => {
@@ -276,6 +287,7 @@ export function AppProvider({ children }) {
     // Core data
     schools,
     sites,
+    potentialSites,
     meta,
     demographics,
     propertyPrices,
@@ -365,6 +377,7 @@ export function AppProvider({ children }) {
     handleAdminRefresh,
     handleFlyTo,
     fetchSchools,
+    fetchPotentialSites,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
