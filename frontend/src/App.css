@@ -1149,9 +1149,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
 
 /* ─── Add Site Panel ─────────────────────────────────────────────────────── */
 .add-site-panel {
-  position: absolute; right: 0; top: 0; bottom: 0; width: 460px;
-  background: #fff; border-left: 1px solid #E5E7EB; z-index: 500;
-  display: flex; flex-direction: column;
+  position: fixed; right: 0; top: 0; bottom: 0; width: 460px;
+  background: #fff; border-left: 1px solid #E5E7EB; z-index: 1000;
+  display: flex; flex-direction: column; overflow: hidden;
   box-shadow: -4px 0 24px rgba(0,0,0,.08);
   animation: slideInRight .2s ease-out;
 }
@@ -1163,6 +1163,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px 20px; border-bottom: 1px solid #E5E7EB;
   background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%);
+  flex-shrink: 0;
 }
 .add-site-header h2 {
   font-size: 16px; font-weight: 700; color: #111827; margin: 0;
@@ -1180,7 +1181,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
 .add-site-tabs {
   display: flex; gap: 2px; padding: 8px 12px;
   border-bottom: 1px solid #E5E7EB; background: #FAFAFA;
-  overflow-x: auto;
+  overflow-x: auto; flex-shrink: 0;
 }
 .add-site-tab {
   padding: 6px 12px; font-size: 12px; font-weight: 600;
@@ -1194,7 +1195,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
 }
 
 .add-site-body {
-  flex: 1; overflow-y: auto; padding: 16px 20px;
+  flex: 1; overflow-y: auto; padding: 16px 20px; min-height: 0;
 }
 
 .add-site-section h4 {
@@ -1283,7 +1284,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
 .add-site-footer {
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 20px; border-top: 1px solid #E5E7EB;
-  background: #FAFAFA;
+  background: #FAFAFA; flex-shrink: 0;
 }
 .footer-actions {
   display: flex; gap: 8px;

@@ -78,16 +78,32 @@ export default function AddSitePanel({ onClose, onSiteAdded, editingSite }) {
     }
     setSaving(true);
     try {
+      // Convert empty strings to null for numeric fields
+      const payload = { ...site };
+      const numericFields = [
+        "land_area_acres", "rent_per_sqft", "rent_escalation_pct", "security_deposit_months",
+        "total_bua_sqft", "phase1_bua_sqft", "phase2_bua_sqft", "interior_cost_per_sqft",
+        "hvac_cost_per_sqft", "registration_cost_inr", "base_tuition_fee", "fee_increment_yoy_pct",
+        "admission_fee", "target_enrollment_year1", "student_teacher_ratio", "avg_teacher_salary",
+        "principal_salary", "admin_staff_count", "admin_salary",
+      ];
+      numericFields.forEach((f) => {
+        if (payload[f] === "" || payload[f] === undefined) payload[f] = null;
+        else payload[f] = Number(payload[f]);
+      });
+      payload.lat = Number(payload.lat);
+      payload.lng = Number(payload.lng);
+
       if (editingSite?.id) {
-        await axios.put(`${API}/api/potential-sites/${editingSite.id}`, site);
+        await axios.put(`${API}/api/potential-sites/${editingSite.id}`, payload);
       } else {
-        await axios.post(`${API}/api/potential-sites`, site);
+        await axios.post(`${API}/api/potential-sites`, payload);
       }
       onSiteAdded && onSiteAdded();
       onClose();
     } catch (e) {
       console.error("Failed to save site", e);
-      alert("Failed to save site");
+      alert("Failed to save site: " + (e.response?.data?.detail || e.message));
     }
     setSaving(false);
   };
@@ -99,10 +115,25 @@ export default function AddSitePanel({ onClose, onSiteAdded, editingSite }) {
     }
     setCalculating(true);
     try {
-      const r = await axios.post(`${API}/api/potential-sites/calculate-feasibility`, site);
+      const payload = { ...site };
+      const numericFields = [
+        "land_area_acres", "rent_per_sqft", "rent_escalation_pct", "security_deposit_months",
+        "total_bua_sqft", "phase1_bua_sqft", "phase2_bua_sqft", "interior_cost_per_sqft",
+        "hvac_cost_per_sqft", "registration_cost_inr", "base_tuition_fee", "fee_increment_yoy_pct",
+        "admission_fee", "target_enrollment_year1", "student_teacher_ratio", "avg_teacher_salary",
+        "principal_salary", "admin_staff_count", "admin_salary",
+      ];
+      numericFields.forEach((f) => {
+        if (payload[f] === "" || payload[f] === undefined) payload[f] = null;
+        else payload[f] = Number(payload[f]);
+      });
+      payload.lat = Number(payload.lat) || 0;
+      payload.lng = Number(payload.lng) || 0;
+      const r = await axios.post(`${API}/api/potential-sites/calculate-feasibility`, payload);
       setFeasibility(r.data);
     } catch (e) {
       console.error("Feasibility calculation failed", e);
+      alert("Calculation failed: " + (e.response?.data?.detail || e.message));
     }
     setCalculating(false);
   };
