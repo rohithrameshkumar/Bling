@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import axios from "axios";
+import React from "react";
+import { AppProvider, useApp } from "./context";
 import MapView from "./components/MapView";
 import FilterSidebar from "./components/FilterSidebar";
 import StatsBar from "./components/StatsBar";
@@ -13,211 +13,73 @@ import RankingsPanel from "./components/RankingsPanel";
 import ComparisonPanel from "./components/ComparisonPanel";
 import "./App.css";
 
-const API = process.env.REACT_APP_BACKEND_URL;
-
-export default function App() {
-  const [schools, setSchools] = useState([]);
-  const [sites, setSites] = useState([]);
-  const [meta, setMeta] = useState({ boards: [], zones: [], fee_tiers: [] });
-  const [filters, setFilters] = useState({ board: [], fee_tier: [], zone: [], search: "" });
-  const [selectedSchool, setSelectedSchool] = useState(null);
-  const [selectedSite, setSelectedSite] = useState(null);
-  const [viewMode, setViewMode] = useState("map");
-  const [showSites, setShowSites] = useState(true);
-  const [loading, setLoading] = useState(true);
-
-  const [showHeatmap, setShowHeatmap] = useState(false);
-  const [pinMode, setPinMode] = useState(false);
-  const [droppedPin, setDroppedPin] = useState(null);
-  const [radiusKm, setRadiusKm] = useState(5);
-  const [mapBounds, setMapBounds] = useState(null);
-
-  const [showAdmin, setShowAdmin] = useState(false);
-  const [editSchool, setEditSchool] = useState(null);
-
-  const [demographics, setDemographics] = useState([]);
-  const [showDemographics, setShowDemographics] = useState(false);
-  const [demographicMetric, setDemographicMetric] = useState("population_density");
-  const [demographicMetrics, setDemographicMetrics] = useState(["population_density"]);
-  const [demoDisplayMode, setDemoDisplayMode] = useState("bubbles");
-
-  const [propertyPrices, setPropertyPrices] = useState([]);
-
-  const [showCoordInput, setShowCoordInput] = useState(false);
-  const [coordLat, setCoordLat] = useState("");
-  const [coordLng, setCoordLng] = useState("");
-  const coordBtnRef = useRef(null);
-  const [coordPos, setCoordPos] = useState({ top: 0, right: 0 });
-
-  const [showCopied, setShowCopied] = useState(false);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  // New panels
-  const [showAnalytics, setShowAnalytics] = useState(false);
-  const [showRecommendations, setShowRecommendations] = useState(false);
-  const [showRankings, setShowRankings] = useState(false);
-  const [showComparison, setShowComparison] = useState(false);
-
-  // Map ref for flying to location
-  const [flyTarget, setFlyTarget] = useState(null);
-
-  const fetchMeta = useCallback(async () => {
-    const r = await axios.get(`${API}/api/schools/meta`);
-    setMeta(r.data);
-  }, []);
-
-  const fetchSites = useCallback(async () => {
-    const r = await axios.get(`${API}/api/sites`);
-    setSites(r.data);
-  }, []);
-
-  const fetchDemographics = useCallback(async () => {
-    const r = await axios.get(`${API}/api/demographics`);
-    setDemographics(r.data);
-  }, []);
-
-  const fetchPropertyPrices = useCallback(async () => {
-    try {
-      const r = await axios.get(`${API}/api/property-prices`);
-      setPropertyPrices(r.data);
-    } catch (e) {
-      console.error("Failed to fetch property prices", e);
-    }
-  }, []);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = {};
-      if (filters.board.length) params.board = filters.board.join(",");
-      if (filters.fee_tier.length) params.fee_tier = filters.fee_tier.join(",");
-      if (filters.zone.length) params.zone = filters.zone.join(",");
-      if (filters.search) params.search = filters.search;
-      const [schoolsR] = await Promise.all([
-        axios.get(`${API}/api/schools`, { params }),
-      ]);
-      setSchools(schoolsR.data);
-    } catch (e) {
-      console.error(e);
-    }
-    setLoading(false);
-  }, [filters]);
-
-  useEffect(() => {
-    fetchMeta(); fetchSites(); fetchDemographics(); fetchPropertyPrices();
-  }, [fetchMeta, fetchSites, fetchDemographics, fetchPropertyPrices]);
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  // Calculate coord dropdown position when toggled
-  useEffect(() => {
-    if (showCoordInput && coordBtnRef.current) {
-      const rect = coordBtnRef.current.getBoundingClientRect();
-      setCoordPos({
-        top: rect.bottom + 6,
-        right: window.innerWidth - rect.right,
-      });
-    }
-  }, [showCoordInput]);
-
-  const viewportSchools = useMemo(() => {
-    if (!mapBounds || viewMode !== "map") return schools;
-    return schools.filter(
-      (s) =>
-        s.lat >= mapBounds.south &&
-        s.lat <= mapBounds.north &&
-        s.lng >= mapBounds.west &&
-        s.lng <= mapBounds.east
-    );
-  }, [schools, mapBounds, viewMode]);
-
-  const dynamicStats = useMemo(() => {
-    const docs = viewportSchools;
-    const total = docs.length;
-    const board_counts = {};
-    const zone_counts = {};
-    const tier_counts = {};
-    const fees = [];
-    for (const d of docs) {
-      board_counts[d.board] = (board_counts[d.board] || 0) + 1;
-      zone_counts[d.zone] = (zone_counts[d.zone] || 0) + 1;
-      tier_counts[d.fee_tier] = (tier_counts[d.fee_tier] || 0) + 1;
-      if (d.annual_fee_min > 0) {
-        fees.push((d.annual_fee_min + d.annual_fee_max) / 2);
-      }
-    }
-    const avg_fee = fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0;
-    return { total, board_counts, zone_counts, tier_counts, avg_fee };
-  }, [viewportSchools]);
-
-  const handleDownload = () => {
-    const params = new URLSearchParams();
-    if (filters.board.length) params.set("board", filters.board.join(","));
-    if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
-    if (filters.zone.length) params.set("zone", filters.zone.join(","));
-    if (filters.search) params.set("search", filters.search);
-    window.location.href = `${API}/api/schools/download?${params.toString()}`;
-  };
-
-  const closeAllPanels = () => {
-    setShowAdmin(false); setShowAnalytics(false);
-    setShowRecommendations(false); setShowRankings(false); setShowComparison(false);
-    setEditSchool(null); setSelectedSchool(null); setSelectedSite(null);
-  };
-
-  const togglePinMode = () => {
-    if (pinMode) {
-      setPinMode(false);
-      setDroppedPin(null);
-      setShowCoordInput(false);
-    } else {
-      setPinMode(true);
-      closeAllPanels();
-    }
-  };
-
-  const handlePinDrop = (pin) => {
-    setDroppedPin(pin);
-    setPinMode(false);
-    setShowCoordInput(false);
-    closeAllPanels();
-  };
-
-  const handleCoordSubmit = () => {
-    const lat = parseFloat(coordLat);
-    const lng = parseFloat(coordLng);
-    if (isNaN(lat) || isNaN(lng)) return;
-    handlePinDrop({ lat, lng });
-    setCoordLat("");
-    setCoordLng("");
-  };
-
-  const handleShare = () => {
-    const params = new URLSearchParams();
-    if (filters.board.length) params.set("board", filters.board.join(","));
-    if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
-    if (filters.zone.length) params.set("zone", filters.zone.join(","));
-    if (filters.search) params.set("search", filters.search);
-    if (viewMode !== "map") params.set("view", viewMode);
-    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-    navigator.clipboard.writeText(url).then(() => {
-      setShowCopied(true);
-      setTimeout(() => setShowCopied(false), 2000);
-    });
-  };
-
-  const handleBoundsChange = useCallback((bounds) => {
-    setMapBounds(bounds);
-  }, []);
-
-  const handleAdminRefresh = () => {
-    fetchData();
-    fetchMeta();
-  };
-
-  const handleFlyTo = (lat, lng) => {
-    setFlyTarget({ lat, lng, ts: Date.now() });
-    setViewMode("map");
-  };
+function AppContent() {
+  const {
+    schools,
+    sites,
+    meta,
+    demographics,
+    propertyPrices,
+    loading,
+    filters,
+    setFilters,
+    selectedSchool,
+    setSelectedSchool,
+    selectedSite,
+    setSelectedSite,
+    editSchool,
+    setEditSchool,
+    viewMode,
+    setViewMode,
+    showSites,
+    setShowSites,
+    showHeatmap,
+    setShowHeatmap,
+    viewportSchools,
+    dynamicStats,
+    pinMode,
+    droppedPin,
+    setDroppedPin,
+    radiusKm,
+    setRadiusKm,
+    togglePinMode,
+    handlePinDrop,
+    showAdmin,
+    setShowAdmin,
+    showAnalytics,
+    setShowAnalytics,
+    showRecommendations,
+    setShowRecommendations,
+    showRankings,
+    setShowRankings,
+    showComparison,
+    setShowComparison,
+    showDemographics,
+    setShowDemographics,
+    demographicMetrics,
+    setDemographicMetrics,
+    demoDisplayMode,
+    setDemoDisplayMode,
+    showCoordInput,
+    setShowCoordInput,
+    coordLat,
+    setCoordLat,
+    coordLng,
+    setCoordLng,
+    coordBtnRef,
+    coordPos,
+    handleCoordSubmit,
+    showCopied,
+    mobileSidebarOpen,
+    setMobileSidebarOpen,
+    flyTarget,
+    handleBoundsChange,
+    handleDownload,
+    handleShare,
+    handleAdminRefresh,
+    handleFlyTo,
+    setPinMode,
+  } = useApp();
 
   const showRadiusPanel = droppedPin !== null && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
   const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
@@ -309,7 +171,7 @@ export default function App() {
           <button
             data-testid="analytics-btn"
             className={`btn-header ${showAnalytics ? "btn-header-active" : ""}`}
-            onClick={() => { setShowAnalytics(!showAnalytics); if (!showAnalytics) { setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
+            onClick={() => { setShowAnalytics(!showAnalytics); if (!showAnalytics) { setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M18 20V10M12 20V4M6 20v-6"/>
@@ -321,7 +183,7 @@ export default function App() {
           <button
             data-testid="recommendations-btn"
             className={`btn-header ${showRecommendations ? "btn-header-active" : ""}`}
-            onClick={() => { setShowRecommendations(!showRecommendations); if (!showRecommendations) { setShowAnalytics(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
+            onClick={() => { setShowRecommendations(!showRecommendations); if (!showRecommendations) { setShowAnalytics(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -333,7 +195,7 @@ export default function App() {
           <button
             data-testid="rankings-btn"
             className={`btn-header ${showRankings ? "btn-header-active" : ""}`}
-            onClick={() => { setShowRankings(!showRankings); if (!showRankings) { setShowAnalytics(false); setShowRecommendations(false); setShowAdmin(false); setDroppedPin(null); } }}
+            onClick={() => { setShowRankings(!showRankings); if (!showRankings) { setShowAnalytics(false); setShowRecommendations(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M8 21h8M12 17V3M7 8l5-5 5 5"/>
@@ -443,8 +305,8 @@ export default function App() {
               schools={schools}
               sites={showSites ? sites : []}
               loading={loading}
-              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); }}
-              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); }}
+              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); }}
               selectedSchool={selectedSchool}
               showHeatmap={showHeatmap}
               pinMode={pinMode}
@@ -539,5 +401,13 @@ export default function App() {
         </svg>
       </button>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
   );
 }

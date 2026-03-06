@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from typing import Optional, List
 from pathlib import Path
 import io
 import json
@@ -19,7 +20,7 @@ from reportlab.platypus import (
 
 from database import db
 
-router = APIRouter(prefix="/api/analytics")
+router = APIRouter(prefix="/api/reports")
 
 ROOT_DIR = Path(__file__).parent.parent
 _census = ROOT_DIR / 'census_demographics.json'
@@ -49,14 +50,27 @@ def _fmt_inr(v):
     return f"INR {v}"
 
 
+class ReportSection(BaseModel):
+    key_metrics: bool = True
+    competition_analysis: bool = True
+    property_prices: bool = True
+    demographics: bool = True
+    school_list: bool = True
+    executive_summary: bool = True
+
+
 class ReportRequest(BaseModel):
     lat: float
     lng: float
     radius_km: float = 5.0
+    sections: Optional[ReportSection] = None
 
 
-@router.post("/report")
+@router.post("/generate")
 async def generate_report(req: ReportRequest):
+    # Default all sections if not specified
+    sections = req.sections or ReportSection()
+    
     schools = await db.schools.find({}, {"_id": 0}).to_list(1000)
 
     # Nearby schools
@@ -152,76 +166,108 @@ async def generate_report(req: ReportRequest):
     elems.append(t)
     elems.append(Spacer(1, 10))
 
+    # ── Executive Summary ──
+    if sections.executive_summary:
+        elems.append(Paragraph("Executive Summary", styles["SectionHead"]))
+        
+        # Calculate opportunity score
+        opportunity_factors = []
+        if school_count < 5:
+            opportunity_factors.append("low competition")
+        if school_age > 18:
+            opportunity_factors.append("high school-age population")
+        if income > 800000:
+            opportunity_factors.append("affluent demographics")
+        if premium_count < 2:
+            opportunity_factors.append("premium school gap")
+        
+        if opportunity_factors:
+            summary_text = f"This location shows promising potential for a new school with {', '.join(opportunity_factors)}. "
+        else:
+            summary_text = "This location has moderate potential for a new school. "
+        
+        if school_count == 0:
+            summary_text += "This is a greenfield opportunity with no direct competitors within the analysis radius."
+        elif school_count < 5:
+            summary_text += f"There are only {school_count} existing schools, indicating room for new entrants."
+        else:
+            summary_text += f"With {school_count} existing schools, market entry would require differentiation."
+        
+        elems.append(Paragraph(summary_text, styles["BodyText2"]))
+        elems.append(Spacer(1, 6))
+
     # ── Key Metrics Row ──
-    elems.append(Paragraph("Key Metrics", styles["SectionHead"]))
-    metric_data = [[
-        Paragraph(f"<b>{len(nearby)}</b>", styles["MetricValue"]),
-        Paragraph(f"<b>{premium_count}</b>", styles["MetricValue"]),
-        Paragraph(f"<b>{_fmt_inr(avg_fee)}</b>", styles["MetricValue"]),
-        Paragraph(f"<b>{school_age}%</b>", styles["MetricValue"]),
-    ], [
-        Paragraph("Schools in Radius", styles["MetricLabel"]),
-        Paragraph("Premium Schools", styles["MetricLabel"]),
-        Paragraph("Avg Annual Fee", styles["MetricLabel"]),
-        Paragraph("School-Age Pop.", styles["MetricLabel"]),
-    ]]
-    mt = Table(metric_data, colWidths=[110, 110, 110, 110])
-    mt.setStyle(TableStyle([
-        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F8FAFC")),
-        ("ROUNDEDCORNERS", [6, 6, 6, 6]),
-        ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-    ]))
-    elems.append(mt)
-    elems.append(Spacer(1, 6))
+    if sections.key_metrics:
+        elems.append(Paragraph("Key Metrics", styles["SectionHead"]))
+        metric_data = [[
+            Paragraph(f"<b>{len(nearby)}</b>", styles["MetricValue"]),
+            Paragraph(f"<b>{premium_count}</b>", styles["MetricValue"]),
+            Paragraph(f"<b>{_fmt_inr(avg_fee)}</b>", styles["MetricValue"]),
+            Paragraph(f"<b>{school_age}%</b>", styles["MetricValue"]),
+        ], [
+            Paragraph("Schools in Radius", styles["MetricLabel"]),
+            Paragraph("Premium Schools", styles["MetricLabel"]),
+            Paragraph("Avg Annual Fee", styles["MetricLabel"]),
+            Paragraph("School-Age Pop.", styles["MetricLabel"]),
+        ]]
+        mt = Table(metric_data, colWidths=[110, 110, 110, 110])
+        mt.setStyle(TableStyle([
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F8FAFC")),
+            ("ROUNDEDCORNERS", [6, 6, 6, 6]),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        elems.append(mt)
+        elems.append(Spacer(1, 6))
 
     # ── Competition Analysis ──
-    elems.append(Paragraph("Competition Analysis", styles["SectionHead"]))
+    if sections.competition_analysis:
+        elems.append(Paragraph("Competition Analysis", styles["SectionHead"]))
 
-    if board_counts:
-        board_data = [["Board", "Count", "% Share"]]
-        for b, c in sorted(board_counts.items(), key=lambda x: x[1], reverse=True):
-            pct = f"{c / len(nearby) * 100:.1f}%"
-            board_data.append([b, str(c), pct])
-        bt = Table(board_data, colWidths=[160, 80, 80])
-        bt.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9),
-            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ]))
-        elems.append(bt)
-    else:
-        elems.append(Paragraph("No schools found within the radius. This is a greenfield opportunity.", styles["BodyText2"]))
+        if board_counts:
+            board_data = [["Board", "Count", "% Share"]]
+            for b, c in sorted(board_counts.items(), key=lambda x: x[1], reverse=True):
+                pct = f"{c / len(nearby) * 100:.1f}%"
+                board_data.append([b, str(c), pct])
+            bt = Table(board_data, colWidths=[160, 80, 80])
+            bt.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 9),
+                ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]))
+            elems.append(bt)
+        else:
+            elems.append(Paragraph("No schools found within the radius. This is a greenfield opportunity.", styles["BodyText2"]))
 
-    if tier_counts:
-        elems.append(Spacer(1, 8))
-        tier_data = [["Fee Tier", "Count"]]
-        for t_name, c in sorted(tier_counts.items(), key=lambda x: x[1], reverse=True):
-            tier_data.append([t_name, str(c)])
-        tt = Table(tier_data, colWidths=[200, 80])
-        tt.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F97316")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9),
-            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FFF7ED")]),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ]))
-        elems.append(tt)
+        if tier_counts:
+            elems.append(Spacer(1, 8))
+            tier_data = [["Fee Tier", "Count"]]
+            for t_name, c in sorted(tier_counts.items(), key=lambda x: x[1], reverse=True):
+                tier_data.append([t_name, str(c)])
+            tt = Table(tier_data, colWidths=[200, 80])
+            tt.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F97316")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 9),
+                ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FFF7ED")]),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ]))
+            elems.append(tt)
 
     # ── Property Prices ──
-    if price:
+    if sections.property_prices and price:
         elems.append(Paragraph("Property Market Data", styles["SectionHead"]))
         pp_data = [
             ["Metric", "Value"],
@@ -247,7 +293,7 @@ async def generate_report(req: ReportRequest):
         elems.append(pt)
 
     # ── Demographic Profile ──
-    if demo:
+    if sections.demographics and demo:
         elems.append(Paragraph("Demographic Profile", styles["SectionHead"]))
         dp_data = [
             ["Metric", "Value"],
@@ -277,7 +323,7 @@ async def generate_report(req: ReportRequest):
         elems.append(dt)
 
     # ── Top Nearby Schools ──
-    if nearby:
+    if sections.school_list and nearby:
         elems.append(Paragraph("Top Schools in Radius", styles["SectionHead"]))
         school_data = [["#", "School Name", "Board", "Fee Range", "Dist."]]
         for i, s in enumerate(nearby[:15]):
@@ -321,3 +367,9 @@ async def generate_report(req: ReportRequest):
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+# Keep backward compatibility with old endpoint
+@router.post("/report")
+async def generate_report_legacy(req: ReportRequest):
+    return await generate_report(req)

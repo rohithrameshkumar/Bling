@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell, Legend, Treemap, ScatterChart, Scatter, ZAxis,
+  AreaChart, Area, LineChart, Line, RadialBarChart, RadialBar
 } from "recharts";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -19,6 +20,10 @@ const TIER_COLORS = {
   "Ultra Premium": "#7F1D1D", Premium: "#B91C1C", "Upper Mid": "#F97316",
   "Mid-Range": "#2563EB", "Budget (Govt)": "#16A34A",
 };
+
+const GRADIENT_COLORS = [
+  "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#BFDBFE"
+];
 
 function fmtFee(v) {
   if (!v) return "0";
@@ -38,6 +43,34 @@ const CustomTooltip = ({ active, payload, label }) => {
         </div>
       ))}
     </div>
+  );
+};
+
+const TreemapContent = ({ x, y, width, height, name, value }) => {
+  if (width < 50 || height < 30) return null;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} style={{ fill: "transparent" }} />
+      <text
+        x={x + width / 2}
+        y={y + height / 2 - 6}
+        textAnchor="middle"
+        fill="#111827"
+        fontSize={11}
+        fontWeight={600}
+      >
+        {name?.length > 12 ? name.substring(0, 10) + "..." : name}
+      </text>
+      <text
+        x={x + width / 2}
+        y={y + height / 2 + 10}
+        textAnchor="middle"
+        fill="#6B7280"
+        fontSize={10}
+      >
+        {value} schools
+      </text>
+    </g>
   );
 };
 
@@ -71,6 +104,34 @@ export default function AnalyticsPanel({ onClose }) {
     );
   }
 
+  // Prepare enhanced data for new charts
+  const treemapData = charts.top_areas.map((a, i) => ({
+    name: a.area,
+    value: a.count,
+    fill: GRADIENT_COLORS[i % GRADIENT_COLORS.length],
+  }));
+
+  // Prepare scatter data for fee vs schools correlation
+  const scatterData = charts.fee_by_zone.map((z) => ({
+    zone: z.zone,
+    avg_fee: z.avg_fee,
+    count: z.count,
+    fill: ZONE_COLORS[z.zone] || "#6B7280",
+  }));
+
+  // Prepare radial bar data for tier distribution
+  const radialData = charts.tier_distribution.map((t, i) => ({
+    name: t.name,
+    value: t.value,
+    fill: TIER_COLORS[t.name] || GRADIENT_COLORS[i % GRADIENT_COLORS.length],
+  }));
+
+  // Prepare area chart data for fee ranges
+  const feeAreaData = charts.fee_histogram.map((f) => ({
+    range: f.range,
+    schools: f.count,
+  }));
+
   return (
     <div className="detail-panel analytics-panel" data-testid="analytics-panel">
       <div className="detail-header" style={{ flexDirection: "column", gap: 8 }}>
@@ -86,6 +147,7 @@ export default function AnalyticsPanel({ onClose }) {
             { key: "overview", label: "Overview" },
             { key: "fees", label: "Fee Analysis" },
             { key: "areas", label: "Area Insights" },
+            { key: "advanced", label: "Advanced" },
           ].map((t) => (
             <button
               key={t.key}
@@ -143,25 +205,34 @@ export default function AnalyticsPanel({ onClose }) {
               </ResponsiveContainer>
             </div>
 
-            {/* Fee Tier Distribution */}
-            <div className="chart-card" data-testid="chart-tier-dist">
+            {/* Fee Tier Distribution - Radial Bar */}
+            <div className="chart-card" data-testid="chart-tier-radial">
               <div className="chart-title">Fee Tier Breakdown</div>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={charts.tier_distribution}
+              <ResponsiveContainer width="100%" height={240}>
+                <RadialBarChart
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="20%"
+                  outerRadius="90%"
+                  barSize={15}
+                  data={radialData}
+                  startAngle={180}
+                  endAngle={-180}
+                >
+                  <RadialBar
+                    background
                     dataKey="value"
-                    nameKey="name"
-                    cx="50%" cy="50%"
-                    outerRadius={85}
-                    label={({ name, value }) => `${name}: ${value}`}
-                  >
-                    {charts.tier_distribution.map((d) => (
-                      <Cell key={d.name} fill={TIER_COLORS[d.name] || "#6B7280"} />
-                    ))}
-                  </Pie>
+                    label={{ position: "insideStart", fill: "#fff", fontSize: 10 }}
+                  />
+                  <Legend
+                    iconSize={10}
+                    layout="vertical"
+                    verticalAlign="middle"
+                    align="right"
+                    wrapperStyle={{ fontSize: 10, paddingLeft: 10 }}
+                  />
                   <Tooltip />
-                </PieChart>
+                </RadialBarChart>
               </ResponsiveContainer>
             </div>
           </>
@@ -169,17 +240,30 @@ export default function AnalyticsPanel({ onClose }) {
 
         {tab === "fees" && (
           <>
-            {/* Fee Histogram */}
-            <div className="chart-card" data-testid="chart-fee-histogram">
+            {/* Fee Distribution Area Chart */}
+            <div className="chart-card" data-testid="chart-fee-area">
               <div className="chart-title">Fee Distribution (Annual)</div>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={charts.fee_histogram} margin={{ left: -10 }}>
+                <AreaChart data={feeAreaData} margin={{ left: -10 }}>
+                  <defs>
+                    <linearGradient id="feeGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                  <XAxis dataKey="range" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="range" tick={{ fontSize: 10 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="count" name="Schools" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                </BarChart>
+                  <Area
+                    type="monotone"
+                    dataKey="schools"
+                    name="Schools"
+                    stroke="#2563EB"
+                    fill="url(#feeGradient)"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
 
@@ -201,21 +285,25 @@ export default function AnalyticsPanel({ onClose }) {
               </ResponsiveContainer>
             </div>
 
-            {/* Avg Fee by Zone */}
-            <div className="chart-card" data-testid="chart-fee-zone">
+            {/* Avg Fee by Zone - Line Chart */}
+            <div className="chart-card" data-testid="chart-fee-zone-line">
               <div className="chart-title">Average Fee by Zone</div>
               <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={charts.fee_by_zone} layout="vertical" margin={{ left: 10 }}>
+                <LineChart data={charts.fee_by_zone} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                  <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `INR ${fmtFee(v)}`} />
-                  <YAxis type="category" dataKey="zone" width={90} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="zone" tick={{ fontSize: 10 }} angle={-20} textAnchor="end" height={60} />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${fmtFee(v)}`} />
                   <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="avg_fee" name="Avg Fee" radius={[0, 4, 4, 0]}>
-                    {charts.fee_by_zone.map((d) => (
-                      <Cell key={d.zone} fill={ZONE_COLORS[d.zone] || "#6B7280"} />
-                    ))}
-                  </Bar>
-                </BarChart>
+                  <Line
+                    type="monotone"
+                    dataKey="avg_fee"
+                    name="Avg Fee"
+                    stroke="#F97316"
+                    strokeWidth={3}
+                    dot={{ fill: "#F97316", strokeWidth: 2, r: 5 }}
+                    activeDot={{ r: 8 }}
+                  />
+                </LineChart>
               </ResponsiveContainer>
             </div>
           </>
@@ -223,7 +311,37 @@ export default function AnalyticsPanel({ onClose }) {
 
         {tab === "areas" && (
           <>
-            {/* Top Areas */}
+            {/* Treemap for Area Distribution */}
+            <div className="chart-card" data-testid="chart-area-treemap">
+              <div className="chart-title">Area Distribution (Treemap)</div>
+              <ResponsiveContainer width="100%" height={300}>
+                <Treemap
+                  data={treemapData}
+                  dataKey="value"
+                  nameKey="name"
+                  aspectRatio={4 / 3}
+                  stroke="#fff"
+                  content={<TreemapContent />}
+                >
+                  {treemapData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                  <Tooltip
+                    content={({ payload }) => {
+                      if (!payload || !payload.length) return null;
+                      const data = payload[0].payload;
+                      return (
+                        <div style={{ background: "#1E293B", color: "#F1F5F9", padding: "8px 12px", borderRadius: 8, fontSize: 12 }}>
+                          <strong>{data.name}</strong>: {data.value} schools
+                        </div>
+                      );
+                    }}
+                  />
+                </Treemap>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Top Areas Bar Chart */}
             <div className="chart-card" data-testid="chart-top-areas">
               <div className="chart-title">Top 15 Areas by School Count</div>
               <ResponsiveContainer width="100%" height={380}>
@@ -233,6 +351,100 @@ export default function AnalyticsPanel({ onClose }) {
                   <YAxis type="category" dataKey="area" width={120} tick={{ fontSize: 10 }} />
                   <Tooltip content={<CustomTooltip />} />
                   <Bar dataKey="count" name="Schools" fill="#F97316" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </>
+        )}
+
+        {tab === "advanced" && (
+          <>
+            {/* Scatter Plot: Fee vs School Count by Zone */}
+            <div className="chart-card" data-testid="chart-scatter">
+              <div className="chart-title">Fee vs School Density by Zone</div>
+              <ResponsiveContainer width="100%" height={280}>
+                <ScatterChart margin={{ left: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                  <XAxis
+                    type="number"
+                    dataKey="avg_fee"
+                    name="Avg Fee"
+                    tick={{ fontSize: 10 }}
+                    tickFormatter={(v) => `${fmtFee(v)}`}
+                    label={{ value: "Average Fee", position: "bottom", fontSize: 11, fill: "#6B7280" }}
+                  />
+                  <YAxis
+                    type="number"
+                    dataKey="count"
+                    name="Schools"
+                    tick={{ fontSize: 11 }}
+                    label={{ value: "School Count", angle: -90, position: "insideLeft", fontSize: 11, fill: "#6B7280" }}
+                  />
+                  <ZAxis type="number" dataKey="count" range={[100, 500]} />
+                  <Tooltip
+                    content={({ payload }) => {
+                      if (!payload || !payload.length) return null;
+                      const data = payload[0].payload;
+                      return (
+                        <div style={{ background: "#1E293B", color: "#F1F5F9", padding: "8px 12px", borderRadius: 8, fontSize: 12 }}>
+                          <div style={{ fontWeight: 700 }}>{data.zone}</div>
+                          <div>Avg Fee: <strong>INR {fmtFee(data.avg_fee)}</strong></div>
+                          <div>Schools: <strong>{data.count}</strong></div>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Scatter data={scatterData} shape="circle">
+                    {scatterData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Scatter>
+                </ScatterChart>
+              </ResponsiveContainer>
+              <div style={{ fontSize: 10, color: "#9CA3AF", marginTop: 8, textAlign: "center" }}>
+                Bubble size represents school count
+              </div>
+            </div>
+
+            {/* Summary Stats Cards */}
+            <div className="chart-card" data-testid="chart-summary-stats">
+              <div className="chart-title">Key Statistics</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ background: "#EFF6FF", borderRadius: 8, padding: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#2563EB" }}>{charts.total_schools}</div>
+                  <div style={{ fontSize: 11, color: "#6B7280" }}>Total Schools</div>
+                </div>
+                <div style={{ background: "#FEF3C7", borderRadius: 8, padding: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#D97706" }}>{charts.board_distribution.length}</div>
+                  <div style={{ fontSize: 11, color: "#6B7280" }}>Board Types</div>
+                </div>
+                <div style={{ background: "#DCFCE7", borderRadius: 8, padding: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#16A34A" }}>{charts.zone_distribution.length}</div>
+                  <div style={{ fontSize: 11, color: "#6B7280" }}>Zones Covered</div>
+                </div>
+                <div style={{ background: "#FEE2E2", borderRadius: 8, padding: 12, textAlign: "center" }}>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#DC2626" }}>{charts.top_areas.length}</div>
+                  <div style={{ fontSize: 11, color: "#6B7280" }}>Key Areas</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Board Comparison Multi-bar */}
+            <div className="chart-card" data-testid="chart-board-comparison">
+              <div className="chart-title">Board-wise Fee & Count Comparison</div>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart
+                  data={charts.fee_by_board}
+                  margin={{ left: 10 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                  <XAxis dataKey="board" tick={{ fontSize: 10 }} />
+                  <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickFormatter={(v) => fmtFee(v)} />
+                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend wrapperStyle={{ fontSize: 10 }} />
+                  <Bar yAxisId="left" dataKey="avg_fee" name="Avg Fee" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="right" dataKey="count" name="School Count" fill="#F97316" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
