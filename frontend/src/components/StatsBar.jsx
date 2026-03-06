@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 
 const BOARD_COLORS = {
   CBSE: "#F97316",
@@ -16,7 +16,23 @@ function fmt(n) {
   return `₹${n}`;
 }
 
-export default function StatsBar({ stats, loading, totalAll }) {
+export default function StatsBar({ stats, loading, totalAll, sites, onSelectSite, onFlyTo }) {
+  const [showSitesDropdown, setShowSitesDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setShowSitesDropdown(false);
+      }
+    };
+    if (showSitesDropdown) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showSitesDropdown]);
+
   if (!stats && !loading) return null;
 
   const total = stats?.total ?? 0;
@@ -24,6 +40,17 @@ export default function StatsBar({ stats, loading, totalAll }) {
   const boardCounts = stats?.board_counts ?? {};
   const zoneCounts = stats?.zone_counts ?? {};
   const topZone = Object.entries(zoneCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "–";
+  const siteCount = sites?.length ?? 0;
+
+  const handleSiteClick = (site) => {
+    setShowSitesDropdown(false);
+    if (onFlyTo) {
+      onFlyTo(site.lat, site.lng);
+    }
+    if (onSelectSite) {
+      onSelectSite(site);
+    }
+  };
 
   return (
     <div className="stats-bar" data-testid="stats-bar">
@@ -84,15 +111,62 @@ export default function StatsBar({ stats, loading, totalAll }) {
         </div>
       </div>
 
-      {/* Potential Sites */}
-      <div className="stat-item">
-        <div className="stat-icon" style={{ background: "#FEF2F2" }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+      {/* Potential Sites with Dropdown */}
+      <div className="stat-item stat-item-clickable" ref={dropdownRef} style={{ position: "relative" }}>
+        <div 
+          className="stat-item-inner"
+          onClick={() => setShowSitesDropdown(!showSitesDropdown)}
+          data-testid="sites-dropdown-trigger"
+          style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}
+        >
+          <div className="stat-icon" style={{ background: "#FEF2F2" }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          </div>
+          <div className="stat-info">
+            <span className="stat-value" style={{ color: "#EF4444" }} data-testid="stat-sites">{siteCount}</span>
+            <span className="stat-label">New Site Opportunities</span>
+          </div>
+          <svg 
+            width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2"
+            style={{ transform: showSitesDropdown ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }}
+          >
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
         </div>
-        <div className="stat-info">
-          <span className="stat-value" style={{ color: "#EF4444" }} data-testid="stat-sites">7</span>
-          <span className="stat-label">New Site Opportunities</span>
-        </div>
+
+        {/* Sites Dropdown */}
+        {showSitesDropdown && sites && sites.length > 0 && (
+          <div className="sites-dropdown" data-testid="sites-dropdown">
+            <div className="sites-dropdown-header">
+              <span>Site Opportunities</span>
+              <span className="sites-dropdown-count">{siteCount} locations</span>
+            </div>
+            <div className="sites-dropdown-list">
+              {sites.map((site, idx) => (
+                <div
+                  key={site.id || idx}
+                  className="sites-dropdown-item"
+                  onClick={() => handleSiteClick(site)}
+                  data-testid={`site-item-${idx}`}
+                >
+                  <div className="site-rank">{idx + 1}</div>
+                  <div className="site-info">
+                    <div className="site-name">{site.name || site.area || `Site ${idx + 1}`}</div>
+                    <div className="site-meta">
+                      <span className="site-zone">{site.zone || "—"}</span>
+                      {site.opportunity_score && (
+                        <span className="site-score">Score: {site.opportunity_score}</span>
+                      )}
+                    </div>
+                  </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                  </svg>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

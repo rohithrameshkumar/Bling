@@ -40,6 +40,7 @@ export default function FilterSidebar({
   meta, filters, setFilters, schoolCount, totalCount, mobileOpen,
   showDemographics, setShowDemographics, demographicMetrics, setDemographicMetrics,
   demoDisplayMode, setDemoDisplayMode,
+  showSchools, setShowSchools, showHeatmap, setShowHeatmap,
 }) {
   const toggle = (key, val) => {
     setFilters((prev) => {
@@ -74,6 +75,42 @@ export default function FilterSidebar({
       <div className="school-count-badge" data-testid="school-count">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         {schoolCount} in view{totalCount && totalCount !== schoolCount ? ` / ${totalCount} total` : ""}
+      </div>
+
+      {/* Map Display Controls */}
+      <div className="sidebar-section" data-testid="display-controls">
+        <div className="section-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          Map Display
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
+          <button
+            onClick={() => setShowSchools(!showSchools)}
+            data-testid="toggle-schools-btn"
+            className={`sidebar-toggle-btn ${showSchools ? "active" : ""}`}
+          >
+            <div className={`toggle-indicator ${showSchools ? "on" : "off"}`}>
+              {showSchools ? (
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" fill="none"/></svg>
+              ) : null}
+            </div>
+            <span>{showSchools ? "Schools Visible" : "Schools Hidden"}</span>
+          </button>
+          <button
+            onClick={() => setShowHeatmap(!showHeatmap)}
+            data-testid="toggle-heatmap-btn"
+            className={`sidebar-toggle-btn ${showHeatmap ? "active" : ""}`}
+          >
+            <div className={`toggle-indicator ${showHeatmap ? "on" : "off"}`}>
+              {showHeatmap ? (
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" fill="none"/></svg>
+              ) : null}
+            </div>
+            <span>{showHeatmap ? "Heatmap On" : "Heatmap Off"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Search */}

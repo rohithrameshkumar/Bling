@@ -184,8 +184,25 @@ async def get_rankings():
 
 
 @router.get("/charts")
-async def get_chart_data():
-    schools = await db.schools.find({}, {"_id": 0}).to_list(1000)
+async def get_chart_data(
+    north: float = None,
+    south: float = None,
+    east: float = None,
+    west: float = None
+):
+    """Get chart data, optionally filtered by map viewport bounds."""
+    all_schools = await db.schools.find({}, {"_id": 0}).to_list(1000)
+    
+    # Filter by viewport if bounds provided
+    if north is not None and south is not None and east is not None and west is not None:
+        schools = [
+            s for s in all_schools
+            if south <= s.get("lat", 0) <= north and west <= s.get("lng", 0) <= east
+        ]
+        viewport_mode = True
+    else:
+        schools = all_schools
+        viewport_mode = False
 
     # Board distribution
     board_dist = {}

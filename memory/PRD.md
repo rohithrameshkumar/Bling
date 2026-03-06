@@ -26,17 +26,18 @@ frontend/src/
     index.js
   components/
     MapView.jsx (BaseMapControl, DemographicBubbleLayers, DemographicHeatmapLayers, FlyToHandler)
-    FilterSidebar.jsx (multi-select demographic checkboxes, group select)
+    FilterSidebar.jsx (Map Display toggles, multi-select demographic checkboxes, group select)
     LocationSearch.jsx
-    QuickInsights.jsx (NEW - Investment opportunities panel)
-    FeeTrendChart.jsx (NEW - Zone-wise fee trends 2021-2028)
-    AnalyticsPanel.jsx (4 tabs: Overview, Fee Analysis, Area Insights, Advanced)
+    QuickInsights.jsx (Investment opportunities panel)
+    FeeTrendChart.jsx (Zone-wise fee trends 2021-2028)
+    AnalyticsPanel.jsx (4 tabs: Overview, Fee Analysis, Area Insights, Advanced) - VIEWPORT DYNAMIC
     RecommendationPanel.jsx
     RankingsPanel.jsx
     RadiusPanel.jsx (with Custom PDF Report Builder)
     FinancialFeasibility.jsx
     ComparisonPanel.jsx (with Export to PDF)
-    AdminPanel.jsx, StatsBar.jsx, TableView.jsx, SchoolDetailPanel.jsx
+    StatsBar.jsx (with Sites Dropdown)
+    AdminPanel.jsx, TableView.jsx, SchoolDetailPanel.jsx
 ```
 
 ## Completed Features (as of Dec 2025)
@@ -50,6 +51,16 @@ frontend/src/
 - [x] Drop pin + radius analysis + coordinate input
 - [x] Share map view via URL + Mobile-responsive layout
 
+### Map Display Controls (NEW - Dec 2025)
+- [x] **Show/Hide Schools toggle** - Hide all school markers from map
+- [x] **Heatmap toggle** - Moved from header to sidebar under "Map Display"
+- [x] Toggles visually indicate on/off state with checkmark icons
+
+### Sites Dropdown (NEW - Dec 2025)
+- [x] **"7 NEW SITE OPPORTUNITIES"** clickable in stats bar
+- [x] Dropdown shows all 7 sites with name, zone, and opportunity score
+- [x] Click any site to fly to that location on the map
+
 ### Analysis & Insights
 - [x] Financial feasibility calculator
 - [x] 14-metric demographic overlay with multi-select (checkboxes, group select all/deselect)
@@ -60,19 +71,19 @@ frontend/src/
 - [x] School Rankings (7-factor composite score, 300 schools, board filter)
 - [x] School Comparison Panel (compare up to 3 schools, radar chart, bar chart, data table)
 
-### Analytics Dashboard (4 tabs)
+### Analytics Dashboard (4 tabs) - VIEWPORT DYNAMIC
 - [x] **Overview**: Board Pie, Zone Bar, Tier RadialBar
-- [x] **Fee Analysis**: Area chart, Board Bar, Zone Line chart, **Fee Trends (2021-2028)**
+- [x] **Fee Analysis**: Area chart, Board Bar, Zone Line chart, Fee Trends (2021-2028)
 - [x] **Area Insights**: Treemap, Top Areas Bar
 - [x] **Advanced**: Scatter plot (Fee vs Density), Key Statistics cards, Board comparison multi-bar
+- [x] **Dynamic filtering** - Analytics now filters data based on current map viewport
 
 ### PDF Reports
 - [x] **Custom PDF Report Builder** - Select which sections to include:
   - Executive Summary, Key Metrics, Competition Analysis, Property Market Data, Demographic Profile, Schools List
-- [x] **Export Comparison as PDF** - Generate comparison report for 2-3 schools with:
-  - Schools Overview table, Score Breakdown Analysis, Summary & Recommendation
+- [x] **Export Comparison as PDF** - Generate comparison report for 2-3 schools
 
-### Quick Insights (NEW)
+### Quick Insights
 - [x] **Quick Insights Panel** - Investment opportunities at a glance:
   - Top 3 Underserved Areas (clickable, fly-to location)
   - Fastest Growing Zones (with YoY growth rates)
@@ -80,15 +91,13 @@ frontend/src/
   - Key stats: Total Schools, Underserved Count, Avg Growth Rate
 - [x] Toggle button in header to show/hide Quick Insights
 
-### Fee Trends (NEW)
-- [x] **Fee Trend Chart (2021-2028)** - Stacked area chart showing:
-  - Historical fee trends (2021-2026 based on current data)
-  - Projected fees (2027-2028) based on zone growth rates
-  - 5 zones: Central, North, South (OMR), South (SW), West
+### Fee Trends
+- [x] **Fee Trend Chart (2021-2028)** - Stacked area chart showing zone-wise fee evolution
 
 ### UI/UX
 - [x] Dark-themed header with "RoRa's School Intelligence" branding
 - [x] Frontend State Refactoring - React Context API (AppContext.jsx)
+- [x] Heatmap control moved from header to sidebar
 
 ## API Endpoints
 
@@ -101,7 +110,7 @@ frontend/src/
 ### Analytics
 - `GET /api/analytics/recommendations` - AI-powered area recommendations
 - `GET /api/analytics/rankings` - School rankings with composite scores
-- `GET /api/analytics/charts` - Dashboard chart data
+- `GET /api/analytics/charts?north=&south=&east=&west=` - Dashboard chart data (VIEWPORT FILTERED)
 - `GET /api/analytics/fee-trends` - Zone-wise fee trends (2021-2028)
 - `GET /api/analytics/quick-insights` - Investment opportunity insights
 
@@ -110,17 +119,22 @@ frontend/src/
 - `POST /api/reports/comparison` - School comparison PDF
 
 ## Static Data (MOCKED)
-- **Property Prices**: `backend/property_prices.json` - Curated market research for 66 Chennai areas (not live API)
+- **Property Prices**: `backend/property_prices.json` - Curated market research for 66 Chennai areas
+  - ⚠️ **Note**: No free real-time property API available for India. Research showed:
+    - RentCast/Zillow alternatives don't cover India
+    - Indian property portals (99acres, MagicBricks) don't offer free APIs
+    - Current static data based on 2025-2026 market research with YoY projections
 - **Fee Projections**: 2027-2028 fees are PROJECTED based on historical growth rates
 
 ## Testing Status
-- **Backend**: 100% (25/25 tests passed)
-- **Frontend**: 100% (16/16 test scenarios passed)
-- **Last Test Report**: `/app/test_reports/iteration_13.json`
+- **Backend**: 100% pass rate
+- **Frontend**: 100% (10/10 test scenarios passed - iteration 14)
+- **Last Test Report**: `/app/test_reports/iteration_14.json`
 
 ## Backlog / Future Tasks
-- [ ] User authentication for admin
-- [ ] Real-time property price API integration
+- [ ] User authentication for admin panel
+- [ ] Real-time property price API (pending free India API availability)
 - [ ] School data editing history/audit log
 - [ ] Trend charts for student enrollment
 - [ ] Social sharing with preview cards
+- [ ] Market alert notification system

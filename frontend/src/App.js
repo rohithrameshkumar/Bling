@@ -38,8 +38,11 @@ function AppContent() {
     setShowSites,
     showHeatmap,
     setShowHeatmap,
+    showSchools,
+    setShowSchools,
     viewportSchools,
     dynamicStats,
+    mapBounds,
     pinMode,
     droppedPin,
     setDroppedPin,
@@ -113,19 +116,6 @@ function AppContent() {
         </div>
 
         <div className="header-right">
-          {/* Heatmap Toggle */}
-          <button
-            data-testid="heatmap-btn"
-            className={`btn-header ${showHeatmap ? "btn-header-active" : ""}`}
-            onClick={() => setShowHeatmap(!showHeatmap)}
-            title="Toggle school density heatmap"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-            </svg>
-            <span className="btn-label">Heatmap</span>
-          </button>
-
           {/* Quick Insights Toggle */}
           <button
             data-testid="quick-insights-btn"
@@ -306,7 +296,14 @@ function AppContent() {
       )}
 
       {/* Stats Bar */}
-      <StatsBar stats={dynamicStats} loading={loading} totalAll={schools.length} />
+      <StatsBar 
+        stats={dynamicStats} 
+        loading={loading} 
+        totalAll={schools.length} 
+        sites={sites}
+        onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); }}
+        onFlyTo={handleFlyTo}
+      />
 
       {/* Main Layout */}
       <div className="main-layout">
@@ -321,12 +318,14 @@ function AppContent() {
           showDemographics={showDemographics} setShowDemographics={setShowDemographics}
           demographicMetrics={demographicMetrics} setDemographicMetrics={setDemographicMetrics}
           demoDisplayMode={demoDisplayMode} setDemoDisplayMode={setDemoDisplayMode}
+          showSchools={showSchools} setShowSchools={setShowSchools}
+          showHeatmap={showHeatmap} setShowHeatmap={setShowHeatmap}
         />
 
         <main className="main-content" data-testid="main-content">
           {viewMode === "map" ? (
             <MapView
-              schools={schools}
+              schools={showSchools ? schools : []}
               sites={showSites ? sites : []}
               loading={loading}
               onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); }}
@@ -370,7 +369,7 @@ function AppContent() {
           />
         )}
         {showAnalytics && (
-          <AnalyticsPanel onClose={() => setShowAnalytics(false)} />
+          <AnalyticsPanel onClose={() => setShowAnalytics(false)} mapBounds={mapBounds} />
         )}
         {showRecommendations && (
           <RecommendationPanel

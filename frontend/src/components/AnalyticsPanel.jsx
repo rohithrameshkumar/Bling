@@ -75,7 +75,7 @@ const TreemapContent = ({ x, y, width, height, name, value }) => {
   );
 };
 
-export default function AnalyticsPanel({ onClose }) {
+export default function AnalyticsPanel({ onClose, mapBounds }) {
   const [charts, setCharts] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("overview");
@@ -83,13 +83,21 @@ export default function AnalyticsPanel({ onClose }) {
   const fetchCharts = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await axios.get(`${API}/api/analytics/charts`);
+      // Pass map bounds for viewport-filtered analytics
+      const params = new URLSearchParams();
+      if (mapBounds) {
+        params.set("north", mapBounds.north);
+        params.set("south", mapBounds.south);
+        params.set("east", mapBounds.east);
+        params.set("west", mapBounds.west);
+      }
+      const r = await axios.get(`${API}/api/analytics/charts?${params.toString()}`);
       setCharts(r.data);
     } catch (e) {
       console.error(e);
     }
     setLoading(false);
-  }, []);
+  }, [mapBounds]);
 
   useEffect(() => { fetchCharts(); }, [fetchCharts]);
 

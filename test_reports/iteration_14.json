@@ -1,0 +1,54 @@
+{
+  "summary": "Frontend-only testing of iteration 14 features: Heatmap button removal from header, Map Display controls in sidebar (Schools Visible/Hidden toggle, Heatmap On/Off toggle), Sites dropdown in StatsBar showing 7 sites, and viewport-filtered Analytics Dashboard. All 10 test scenarios passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    ".screenshots/01_sidebar_display_controls.png",
+    ".screenshots/02_sites_dropdown.png",
+    ".screenshots/06_sites_dropdown_details.png",
+    ".screenshots/08_schools_hidden.png"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A - Frontend only testing",
+    "frontend": "100% (10/10 test scenarios passed)"
+  },
+  "test_credentials": "No authentication required - public app",
+  "seed_data_creation": "None - uses existing 300 schools + 7 site opportunities",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 14 verified features: 1) Heatmap button REMOVED from header (moved to sidebar), 2) Map Display section in sidebar (data-testid='display-controls') with two toggles, 3) Schools Visible toggle (data-testid='toggle-schools-btn') hides/shows all school markers, 4) Heatmap Off toggle (data-testid='toggle-heatmap-btn') controls heatmap layer, 5) Sites dropdown in StatsBar (data-testid='sites-dropdown-trigger') shows 7 NEW SITE OPPORTUNITIES, 6) Sites dropdown (data-testid='sites-dropdown') lists all 7 sites with name, zone, and opportunity score, 7) Clicking site item flies map to location, 8) Analytics Dashboard (data-testid='analytics-panel') shows viewport-filtered data (e.g., '4 schools analyzed' when zoomed), 9) Stats bar updates dynamically with pan/zoom, 10) Quick Insights panel works with close button.",
+  "tests_verified": {
+    "heatmap_button_removed_from_header": "PASS - No Heatmap button in header (correctly moved to sidebar)",
+    "map_display_section_in_sidebar": "PASS - Display controls section found with data-testid='display-controls'",
+    "schools_visible_toggle": "PASS - Toggle found with 'Schools Visible' label, toggles to 'Schools Hidden'",
+    "heatmap_toggle_in_sidebar": "PASS - Toggle found with 'Heatmap Off' label in sidebar",
+    "schools_toggle_hides_markers": "PASS - Clicking toggle changes to 'Schools Hidden' and map shows no school markers",
+    "sites_dropdown_trigger": "PASS - Sites dropdown trigger found with data-testid='sites-dropdown-trigger'",
+    "sites_dropdown_shows_7_sites": "PASS - Dropdown shows all 7 sites with names, zones, and scores",
+    "site_item_click_flies_to_location": "PASS - Clicking site item closes dropdown and flies map to location",
+    "analytics_viewport_filtered": "PASS - Analytics shows viewport-filtered count (e.g., '4 schools analyzed')",
+    "quick_insights_close_button": "PASS - Quick Insights panel can be closed"
+  },
+  "sites_in_dropdown": [
+    {"rank": 1, "name": "Perungalathur Growth Zone", "zone": "South (SW)", "score": "8.7"},
+    {"rank": 2, "name": "Sholinganallur–Perumbakkam Junction", "zone": "South (OMR)", "score": "9.2"},
+    {"rank": 3, "name": "Iyyappanthangal–Porur Junction", "zone": "West", "score": "8.3"},
+    {"rank": 4, "name": "Siruseri–Navallur Corridor", "zone": "South (OMR)", "score": "9.5"},
+    {"rank": 5, "name": "Poonamallee–Thiruverkadu NH48 Corridor", "zone": "North", "score": "7.8"},
+    {"rank": 6, "name": "Mambakkam–Selaiyur Extension", "zone": "South (OMR)", "score": "8.0"},
+    {"rank": 7, "name": "Madhavaram–Manali North Chennai Corridor", "zone": "North", "score": "7.5"}
+  ],
+  "mocked_data": {
+    "property_prices": "STATIC JSON file - curated market research (not live API)"
+  }
+}
