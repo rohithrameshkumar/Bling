@@ -45,6 +45,8 @@ function AppContent() {
     setShowHeatmap,
     showSchools,
     setShowSchools,
+    showPotentialSites,
+    setShowPotentialSites,
     viewportSchools,
     dynamicStats,
     mapBounds,
@@ -321,6 +323,7 @@ function AppContent() {
           showSchools={showSchools} setShowSchools={setShowSchools}
           showHeatmap={showHeatmap} setShowHeatmap={setShowHeatmap}
           showSites={showSites} setShowSites={setShowSites}
+          showPotentialSites={showPotentialSites} setShowPotentialSites={setShowPotentialSites}
           pinMode={pinMode} togglePinMode={togglePinMode}
           showCoordInput={showCoordInput} setShowCoordInput={setShowCoordInput}
           coordBtnRef={coordBtnRef} setPinMode={setPinMode}
@@ -331,7 +334,7 @@ function AppContent() {
             <MapView
               schools={showSchools ? schools : []}
               sites={showSites ? sites : []}
-              potentialSites={potentialSites}
+              potentialSites={showPotentialSites ? potentialSites : []}
               loading={loading}
               onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setActiveTab(null); }}
               onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setActiveTab(null); }}

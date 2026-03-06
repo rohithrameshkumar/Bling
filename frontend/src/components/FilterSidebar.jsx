@@ -41,7 +41,8 @@ export default function FilterSidebar({
   showDemographics, setShowDemographics, demographicMetrics, setDemographicMetrics,
   demoDisplayMode, setDemoDisplayMode,
   showSchools, setShowSchools, showHeatmap, setShowHeatmap,
-  showSites, setShowSites, pinMode, togglePinMode,
+  showSites, setShowSites, showPotentialSites, setShowPotentialSites,
+  pinMode, togglePinMode,
   showCoordInput, setShowCoordInput, coordBtnRef, setPinMode,
 }) {
   const toggle = (key, val) => {
@@ -111,6 +112,19 @@ export default function FilterSidebar({
               ) : null}
             </div>
             <span>{showSites ? "Sites Visible" : "Sites Hidden"}</span>
+          </button>
+          <button
+            onClick={() => setShowPotentialSites(!showPotentialSites)}
+            data-testid="toggle-potential-sites-btn"
+            className={`sidebar-toggle-btn ${showPotentialSites ? "active" : ""}`}
+            style={showPotentialSites ? { borderColor: "#16A34A", background: "#F0FDF4" } : {}}
+          >
+            <div className={`toggle-indicator ${showPotentialSites ? "on" : "off"}`} style={{ background: showPotentialSites ? "#16A34A" : undefined }}>
+              {showPotentialSites ? (
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" fill="none"/></svg>
+              ) : null}
+            </div>
+            <span>{showPotentialSites ? "Potential Sites Visible" : "Potential Sites Hidden"}</span>
           </button>
           <button
             onClick={() => setShowHeatmap(!showHeatmap)}

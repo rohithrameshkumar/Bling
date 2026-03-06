@@ -35,6 +35,7 @@ export function AppProvider({ children }) {
   const [showSites, setShowSites] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [showSchools, setShowSchools] = useState(true);
+  const [showPotentialSites, setShowPotentialSites] = useState(true);
 
   // Pin/Radius states
   const [pinMode, setPinMode] = useState(false);
@@ -314,6 +315,8 @@ export function AppProvider({ children }) {
     setShowHeatmap,
     showSchools,
     setShowSchools,
+    showPotentialSites,
+    setShowPotentialSites,
     viewportSchools,
     dynamicStats,
 
