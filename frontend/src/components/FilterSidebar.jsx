@@ -41,6 +41,8 @@ export default function FilterSidebar({
   showDemographics, setShowDemographics, demographicMetrics, setDemographicMetrics,
   demoDisplayMode, setDemoDisplayMode,
   showSchools, setShowSchools, showHeatmap, setShowHeatmap,
+  showSites, setShowSites, pinMode, togglePinMode,
+  showCoordInput, setShowCoordInput, coordBtnRef, setPinMode,
 }) {
   const toggle = (key, val) => {
     setFilters((prev) => {
@@ -99,6 +101,18 @@ export default function FilterSidebar({
             <span>{showSchools ? "Schools Visible" : "Schools Hidden"}</span>
           </button>
           <button
+            onClick={() => setShowSites && setShowSites(!showSites)}
+            data-testid="toggle-sites-sidebar-btn"
+            className={`sidebar-toggle-btn ${showSites ? "active" : ""}`}
+          >
+            <div className={`toggle-indicator ${showSites ? "on" : "off"}`}>
+              {showSites ? (
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="2" fill="none"/></svg>
+              ) : null}
+            </div>
+            <span>{showSites ? "Sites Visible" : "Sites Hidden"}</span>
+          </button>
+          <button
             onClick={() => setShowHeatmap(!showHeatmap)}
             data-testid="toggle-heatmap-btn"
             className={`sidebar-toggle-btn ${showHeatmap ? "active" : ""}`}
@@ -109,6 +123,18 @@ export default function FilterSidebar({
               ) : null}
             </div>
             <span>{showHeatmap ? "Heatmap On" : "Heatmap Off"}</span>
+          </button>
+          <button
+            onClick={togglePinMode}
+            data-testid="toggle-pin-sidebar-btn"
+            className={`sidebar-toggle-btn ${pinMode ? "active btn-pin-active" : ""}`}
+          >
+            <div className={`toggle-indicator ${pinMode ? "on" : "off"}`} style={{ background: pinMode ? "#EF4444" : undefined }}>
+              {pinMode ? (
+                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="white" strokeWidth="2" fill="none"/></svg>
+              ) : null}
+            </div>
+            <span>{pinMode ? "Click Map to Pin" : "Drop Analysis Pin"}</span>
           </button>
         </div>
       </div>

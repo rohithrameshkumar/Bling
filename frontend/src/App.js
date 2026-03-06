@@ -7,7 +7,7 @@ import SchoolDetailPanel from "./components/SchoolDetailPanel";
 import TableView from "./components/TableView";
 import RadiusPanel from "./components/RadiusPanel";
 import AdminPanel from "./components/AdminPanel";
-import AnalyticsPanel from "./components/AnalyticsPanel";
+import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import RecommendationPanel from "./components/RecommendationPanel";
 import RankingsPanel from "./components/RankingsPanel";
 import ComparisonPanel from "./components/ComparisonPanel";
@@ -16,6 +16,7 @@ import "./App.css";
 
 function AppContent() {
   const [showQuickInsights, setShowQuickInsights] = useState(true);
+  const [activeTab, setActiveTab] = useState(null); // 'analytics' | 'recommend' | 'rankings' | 'compare' | null
   
   const {
     schools,
@@ -52,14 +53,6 @@ function AppContent() {
     handlePinDrop,
     showAdmin,
     setShowAdmin,
-    showAnalytics,
-    setShowAnalytics,
-    showRecommendations,
-    setShowRecommendations,
-    showRankings,
-    setShowRankings,
-    showComparison,
-    setShowComparison,
     showDemographics,
     setShowDemographics,
     demographicMetrics,
@@ -87,21 +80,39 @@ function AppContent() {
     setPinMode,
   } = useApp();
 
-  const showRadiusPanel = droppedPin !== null && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
-  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
-  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
+  const showRadiusPanel = droppedPin !== null && !showAdmin && activeTab === null;
+  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && activeTab === null;
+  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin && activeTab === null;
 
   // Hide quick insights when any panel is open
-  const canShowQuickInsights = showQuickInsights && viewMode === "map" && !showRadiusPanel && !showSchoolPanel && !showSitePanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
+  const canShowQuickInsights = showQuickInsights && viewMode === "map" && !showRadiusPanel && !showSchoolPanel && !showSitePanel && !showAdmin && activeTab === null;
 
   const handleQuickInsightFlyTo = (lat, lng) => {
     handleFlyTo(lat, lng);
     setShowQuickInsights(false);
   };
 
+  const handleTabClick = (tab) => {
+    if (activeTab === tab) {
+      setActiveTab(null);
+    } else {
+      setActiveTab(tab);
+      setDroppedPin(null);
+      setSelectedSchool(null);
+      setSelectedSite(null);
+    }
+  };
+
+  const handleGenerateReport = () => {
+    // Enable pin mode to drop a pin for report generation
+    if (!droppedPin) {
+      togglePinMode();
+    }
+  };
+
   return (
     <div className="app-shell">
-      {/* Header */}
+      {/* Minimal Header */}
       <header className="app-header" data-testid="app-header">
         <div className="header-left">
           <div className="header-logo">
@@ -115,60 +126,7 @@ function AppContent() {
           </div>
         </div>
 
-        <div className="header-right">
-          {/* Quick Insights Toggle */}
-          <button
-            data-testid="quick-insights-btn"
-            className={`btn-header ${showQuickInsights ? "btn-header-active" : ""}`}
-            onClick={() => setShowQuickInsights(!showQuickInsights)}
-            title="Toggle quick investment insights"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-            </svg>
-            <span className="btn-label">Insights</span>
-          </button>
-
-          {/* Drop Pin + Coordinate Input */}
-          <div className="header-pin-group">
-            <button
-              data-testid="pin-mode-btn"
-              className={`btn-header ${pinMode ? "btn-header-active" : ""}`}
-              onClick={togglePinMode}
-              title="Drop a pin to analyse competitor density"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-              <span className="btn-label">{pinMode ? "Cancel" : "Drop Pin"}</span>
-            </button>
-            <button
-              ref={coordBtnRef}
-              data-testid="coord-input-btn"
-              className={`btn-header btn-header-sm ${showCoordInput ? "btn-header-active" : ""}`}
-              onClick={() => { setShowCoordInput(!showCoordInput); if (!showCoordInput) { setPinMode(false); } }}
-              title="Enter coordinates manually"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
-              </svg>
-            </button>
-          </div>
-
-          {/* Show/Hide Sites */}
-          <button
-            data-testid="toggle-sites-btn"
-            className={`btn-header ${showSites ? "btn-header-active" : ""}`}
-            onClick={() => setShowSites(!showSites)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-              <circle cx="12" cy="9" r="2.5"/>
-            </svg>
-            <span className="btn-label">{showSites ? "Hide Sites" : "Sites"}</span>
-          </button>
-
+        <div className="header-center">
           {/* View Toggle */}
           <div className="view-toggle" data-testid="view-toggle">
             <button className={viewMode === "map" ? "active" : ""} onClick={() => setViewMode("map")} data-testid="map-view-btn">
@@ -180,66 +138,48 @@ function AppContent() {
               Table
             </button>
           </div>
+        </div>
 
-          {/* Analytics */}
+        <div className="header-right">
+          {/* Generate Report */}
           <button
-            data-testid="analytics-btn"
-            className={`btn-header ${showAnalytics ? "btn-header-active" : ""}`}
-            onClick={() => { setShowAnalytics(!showAnalytics); if (!showAnalytics) { setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
+            data-testid="generate-report-btn"
+            className={`btn-header btn-header-primary ${pinMode ? "btn-header-active" : ""}`}
+            onClick={handleGenerateReport}
+            title="Drop pin to generate site report"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
             </svg>
-            <span className="btn-label">Analytics</span>
+            <span className="btn-label">{pinMode ? "Click Map" : "Report"}</span>
           </button>
 
-          {/* Recommendations */}
+          {/* Quick Insights Toggle */}
           <button
-            data-testid="recommendations-btn"
-            className={`btn-header ${showRecommendations ? "btn-header-active" : ""}`}
-            onClick={() => { setShowRecommendations(!showRecommendations); if (!showRecommendations) { setShowAnalytics(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
+            data-testid="quick-insights-btn"
+            className={`btn-header ${showQuickInsights ? "btn-header-active" : ""}`}
+            onClick={() => setShowQuickInsights(!showQuickInsights)}
+            title="Toggle quick investment insights"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
             </svg>
-            <span className="btn-label">Recommend</span>
-          </button>
-
-          {/* Rankings */}
-          <button
-            data-testid="rankings-btn"
-            className={`btn-header ${showRankings ? "btn-header-active" : ""}`}
-            onClick={() => { setShowRankings(!showRankings); if (!showRankings) { setShowAnalytics(false); setShowRecommendations(false); setShowAdmin(false); setDroppedPin(null); setShowComparison(false); } }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M8 21h8M12 17V3M7 8l5-5 5 5"/>
-            </svg>
-            <span className="btn-label">Rankings</span>
-          </button>
-
-          {/* Compare */}
-          <button
-            data-testid="compare-btn"
-            className={`btn-header ${showComparison ? "btn-header-active" : ""}`}
-            onClick={() => { setShowComparison(!showComparison); if (!showComparison) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/>
-            </svg>
-            <span className="btn-label">Compare</span>
           </button>
 
           {/* Admin */}
           <button
             data-testid="admin-btn"
             className={`btn-header ${showAdmin ? "btn-header-active" : ""}`}
-            onClick={() => { setShowAdmin(!showAdmin); if (!showAdmin) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); } }}
+            onClick={() => { setShowAdmin(!showAdmin); if (!showAdmin) { setActiveTab(null); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); } }}
+            title="Admin Panel"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
-            <span className="btn-label">Admin</span>
           </button>
 
           {/* Share */}
@@ -252,16 +192,58 @@ function AppContent() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
             </svg>
-            <span className="btn-label">{showCopied ? "Copied!" : "Share"}</span>
           </button>
 
           {/* Download */}
-          <button className="btn-download" onClick={handleDownload} data-testid="download-btn">
+          <button className="btn-header" onClick={handleDownload} data-testid="download-btn" title="Download Excel">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span className="btn-label">Excel</span>
           </button>
         </div>
       </header>
+
+      {/* Analysis Tab Bar */}
+      <div className="analysis-tabs" data-testid="analysis-tabs">
+        <button
+          className={`analysis-tab ${activeTab === "analytics" ? "active" : ""}`}
+          onClick={() => handleTabClick("analytics")}
+          data-testid="tab-analytics"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M18 20V10M12 20V4M6 20v-6"/>
+          </svg>
+          Analytics
+        </button>
+        <button
+          className={`analysis-tab ${activeTab === "recommend" ? "active" : ""}`}
+          onClick={() => handleTabClick("recommend")}
+          data-testid="tab-recommend"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          Recommend
+        </button>
+        <button
+          className={`analysis-tab ${activeTab === "rankings" ? "active" : ""}`}
+          onClick={() => handleTabClick("rankings")}
+          data-testid="tab-rankings"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M8 21h8M12 17V3M7 8l5-5 5 5"/>
+          </svg>
+          Rankings
+        </button>
+        <button
+          className={`analysis-tab ${activeTab === "compare" ? "active" : ""}`}
+          onClick={() => handleTabClick("compare")}
+          data-testid="tab-compare"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/>
+          </svg>
+          Compare
+        </button>
+      </div>
 
       {/* Coord dropdown rendered as fixed portal outside header */}
       {showCoordInput && (
@@ -320,6 +302,10 @@ function AppContent() {
           demoDisplayMode={demoDisplayMode} setDemoDisplayMode={setDemoDisplayMode}
           showSchools={showSchools} setShowSchools={setShowSchools}
           showHeatmap={showHeatmap} setShowHeatmap={setShowHeatmap}
+          showSites={showSites} setShowSites={setShowSites}
+          pinMode={pinMode} togglePinMode={togglePinMode}
+          showCoordInput={showCoordInput} setShowCoordInput={setShowCoordInput}
+          coordBtnRef={coordBtnRef} setPinMode={setPinMode}
         />
 
         <main className="main-content" data-testid="main-content">
@@ -328,8 +314,8 @@ function AppContent() {
               schools={showSchools ? schools : []}
               sites={showSites ? sites : []}
               loading={loading}
-              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); }}
-              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); }}
+              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); setActiveTab(null); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); setActiveTab(null); }}
               selectedSchool={selectedSchool}
               showHeatmap={showHeatmap}
               pinMode={pinMode}
@@ -368,28 +354,28 @@ function AppContent() {
             editSchool={editSchool}
           />
         )}
-        {showAnalytics && (
-          <AnalyticsPanel onClose={() => setShowAnalytics(false)} mapBounds={mapBounds} />
+        {activeTab === "analytics" && (
+          <AnalyticsDashboard onClose={() => setActiveTab(null)} mapBounds={mapBounds} />
         )}
-        {showRecommendations && (
+        {activeTab === "recommend" && (
           <RecommendationPanel
-            onClose={() => setShowRecommendations(false)}
+            onClose={() => setActiveTab(null)}
             onFlyTo={handleFlyTo}
           />
         )}
-        {showRankings && (
+        {activeTab === "rankings" && (
           <RankingsPanel
-            onClose={() => setShowRankings(false)}
+            onClose={() => setActiveTab(null)}
             onSelectSchool={(s) => {
-              setShowRankings(false);
+              setActiveTab(null);
               setSelectedSchool(s);
               setViewMode("map");
             }}
           />
         )}
-        {showComparison && (
+        {activeTab === "compare" && (
           <ComparisonPanel
-            onClose={() => setShowComparison(false)}
+            onClose={() => setActiveTab(null)}
             schools={schools}
           />
         )}
