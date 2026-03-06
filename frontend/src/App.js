@@ -204,42 +204,6 @@ export default function App() {
         </div>
 
         <div className="header-right">
-          {/* Demographics Toggle */}
-          <div style={{ position: "relative" }}>
-            <button
-              data-testid="demographics-btn"
-              className={`btn-ghost ${showDemographics ? "active" : ""}`}
-              onClick={() => setShowDemographics(!showDemographics)}
-              title="Toggle demographic overlay"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-              Demographics
-            </button>
-            {showDemographics && (
-              <div className="demo-dropdown" data-testid="demo-metric-dropdown">
-                {[
-                  { key: "population_density", label: "Population Density" },
-                  { key: "avg_household_income", label: "Household Income" },
-                  { key: "education_index", label: "Education Index" },
-                  { key: "school_age_pct", label: "School-Age Population %" },
-                  { key: "literacy_rate", label: "Literacy Rate" },
-                  { key: "ward_population", label: "Ward Population" },
-                ].map((m) => (
-                  <button
-                    key={m.key}
-                    data-testid={`demo-metric-${m.key}`}
-                    className={demographicMetric === m.key ? "active" : ""}
-                    onClick={() => setDemographicMetric(m.key)}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Heatmap Toggle */}
           <button
             data-testid="heatmap-btn"
@@ -381,7 +345,13 @@ export default function App() {
         )}
 
         {/* Sidebar */}
-        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={viewportSchools.length} totalCount={schools.length} mobileOpen={mobileSidebarOpen} />
+        <FilterSidebar
+          meta={meta} filters={filters} setFilters={setFilters}
+          schoolCount={viewportSchools.length} totalCount={schools.length}
+          mobileOpen={mobileSidebarOpen}
+          showDemographics={showDemographics} setShowDemographics={setShowDemographics}
+          demographicMetric={demographicMetric} setDemographicMetric={setDemographicMetric}
+        />
 
         {/* Content */}
         <main className="main-content" data-testid="main-content">

@@ -21,6 +21,12 @@ const DEMO_COLORS = {
   school_age_pct: { low: "#FCE7F3", high: "#9D174D" },
   literacy_rate: { low: "#E0E7FF", high: "#3730A3" },
   ward_population: { low: "#FEE2E2", high: "#991B1B" },
+  sex_ratio: { low: "#FEF9C3", high: "#854D0E" },
+  residential_growth_score: { low: "#ECFDF5", high: "#064E3B" },
+  it_corridor_score: { low: "#F3F4F6", high: "#2563EB" },
+  schools_in_area: { low: "#FFF7ED", high: "#C2410C" },
+  avg_fee_in_area: { low: "#F0FDF4", high: "#166534" },
+  underserved_score: { low: "#FEF2F2", high: "#B91C1C" },
 };
 
 function boardColor(board) {
@@ -173,6 +179,12 @@ function DemographicLayer({ demographics, metric, active }) {
     if (metric === "school_age_pct") return `${d[metric]}%`;
     if (metric === "literacy_rate") return `${d[metric]}%`;
     if (metric === "ward_population") return `${(d[metric] / 1000).toFixed(0)}K`;
+    if (metric === "sex_ratio") return `${d[metric]}`;
+    if (metric === "residential_growth_score") return d.residential_growth || `${d[metric]}`;
+    if (metric === "it_corridor_score") return d.it_corridor ? "Yes" : "No";
+    if (metric === "schools_in_area") return `${d[metric]} schools`;
+    if (metric === "avg_fee_in_area") return d[metric] > 0 ? `₹${(d[metric] / 100000).toFixed(1)}L` : "N/A";
+    if (metric === "underserved_score") return `${d[metric]}`;
     return d[metric];
   }
 
@@ -183,6 +195,12 @@ function DemographicLayer({ demographics, metric, active }) {
     school_age_pct: "School-Age Pop.",
     literacy_rate: "Literacy Rate",
     ward_population: "Ward Population",
+    sex_ratio: "Sex Ratio",
+    residential_growth_score: "Residential Growth",
+    it_corridor_score: "IT Corridor",
+    schools_in_area: "Schools in Area",
+    avg_fee_in_area: "Avg Fee in Area",
+    underserved_score: "Under-served Score",
   };
 
   return (

@@ -4,6 +4,21 @@ const BOARDS = ["CBSE", "IB", "IGCSE", "ICSE", "CBSE+IB", "CBSE+IGCSE"];
 const FEE_TIERS = ["Ultra Premium", "Premium", "Upper Mid", "Mid-Range", "Budget (Govt)"];
 const ZONES = ["Central", "North", "South (OMR)", "South (SW)", "West", "East (Coastal)"];
 
+const DEMO_METRICS = [
+  { key: "population_density", label: "Population Density", icon: "density" },
+  { key: "avg_household_income", label: "Household Income", icon: "income" },
+  { key: "education_index", label: "Education Index", icon: "edu" },
+  { key: "school_age_pct", label: "School-Age Pop. %", icon: "child" },
+  { key: "literacy_rate", label: "Literacy Rate", icon: "book" },
+  { key: "ward_population", label: "Ward Population", icon: "people" },
+  { key: "sex_ratio", label: "Sex Ratio", icon: "ratio" },
+  { key: "residential_growth_score", label: "Residential Growth", icon: "growth" },
+  { key: "it_corridor_score", label: "IT Corridor", icon: "tech" },
+  { key: "schools_in_area", label: "Schools in Area", icon: "school" },
+  { key: "avg_fee_in_area", label: "Avg Fee in Area", icon: "fee" },
+  { key: "underserved_score", label: "Under-served Score", icon: "alert" },
+];
+
 function boardClass(b) {
   if (b === "CBSE") return "cbse";
   if (b === "IB") return "ib";
@@ -12,7 +27,10 @@ function boardClass(b) {
   return "mixed";
 }
 
-export default function FilterSidebar({ meta, filters, setFilters, schoolCount, totalCount, mobileOpen }) {
+export default function FilterSidebar({
+  meta, filters, setFilters, schoolCount, totalCount, mobileOpen,
+  showDemographics, setShowDemographics, demographicMetric, setDemographicMetric,
+}) {
   const toggle = (key, val) => {
     setFilters((prev) => {
       const arr = prev[key];
@@ -105,6 +123,42 @@ export default function FilterSidebar({ meta, filters, setFilters, schoolCount, 
           Clear all filters
         </button>
       )}
+
+      {/* ── Demographics Overlay ──────────────────────────────────── */}
+      <div className="sidebar-section">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div className="sidebar-title">Demographics Overlay</div>
+          <label className="demo-toggle" data-testid="demo-toggle">
+            <input
+              type="checkbox"
+              checked={showDemographics}
+              onChange={(e) => setShowDemographics(e.target.checked)}
+            />
+            <span className="demo-toggle-slider" />
+          </label>
+        </div>
+
+        {showDemographics && (
+          <div className="demo-metric-list" data-testid="demo-metric-list">
+            {DEMO_METRICS.map((m) => (
+              <label
+                key={m.key}
+                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                data-testid={`demo-metric-${m.key}`}
+              >
+                <input
+                  type="radio"
+                  name="demo-metric"
+                  checked={demographicMetric === m.key}
+                  onChange={() => setDemographicMetric(m.key)}
+                />
+                <span className="demo-metric-radio" />
+                <span className="demo-metric-label">{m.label}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Legend */}
       <div className="sidebar-section">
