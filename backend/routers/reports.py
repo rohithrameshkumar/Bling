@@ -1,0 +1,323 @@
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from pathlib import Path
+import io
+import json
+import math
+from datetime import datetime
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm, cm
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    HRFlowable, KeepTogether
+)
+
+from database import db
+
+router = APIRouter(prefix="/api/analytics")
+
+ROOT_DIR = Path(__file__).parent.parent
+_census = ROOT_DIR / 'census_demographics.json'
+DEMOGRAPHICS = json.load(open(_census)) if _census.exists() else []
+_prices = ROOT_DIR / 'property_prices.json'
+PROPERTY_PRICES = json.load(open(_prices)) if _prices.exists() else []
+
+BRAND = "#1E3A5F"
+ACCENT = "#F97316"
+BOARD_PRESTIGE = {"IB": 5, "IGCSE": 4, "CBSE+IB": 4.5, "CBSE+IGCSE": 3.5, "ICSE": 3, "CBSE": 2.5}
+
+
+def _hav(lat1, lng1, lat2, lng2):
+    R = 6371
+    d1, d2 = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+    a = math.sin(d1 / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(d2 / 2) ** 2
+    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _fmt_inr(v):
+    if v >= 10000000:
+        return f"INR {v / 10000000:.1f} Cr"
+    if v >= 100000:
+        return f"INR {v / 100000:.1f}L"
+    if v >= 1000:
+        return f"INR {v / 1000:.0f}K"
+    return f"INR {v}"
+
+
+class ReportRequest(BaseModel):
+    lat: float
+    lng: float
+    radius_km: float = 5.0
+
+
+@router.post("/report")
+async def generate_report(req: ReportRequest):
+    schools = await db.schools.find({}, {"_id": 0}).to_list(1000)
+
+    # Nearby schools
+    nearby = []
+    for s in schools:
+        d = _hav(req.lat, req.lng, s["lat"], s["lng"])
+        if d <= req.radius_km:
+            nearby.append({**s, "dist_km": round(d, 2)})
+    nearby.sort(key=lambda x: x["dist_km"])
+
+    # Find nearest demographic area
+    demo = None
+    demo_dist = float("inf")
+    for d in DEMOGRAPHICS:
+        dd = _hav(req.lat, req.lng, d["lat"], d["lng"])
+        if dd < demo_dist:
+            demo_dist = dd
+            demo = d
+
+    # Find nearest property price
+    price = None
+    price_dist = float("inf")
+    for p in PROPERTY_PRICES:
+        pd = _hav(req.lat, req.lng, p["lat"], p["lng"])
+        if pd < price_dist:
+            price_dist = pd
+            price = p
+
+    # Compute recommendation score for this location
+    school_count = len(nearby)
+    school_age = demo.get("school_age_pct", 15) if demo else 15
+    income = demo.get("avg_household_income", 500000) if demo else 500000
+    land_cost = price["land_sqft"] if price else 15000
+    premium_count = len([s for s in nearby if s.get("fee_tier") in ("Premium", "Ultra Premium")])
+
+    # Board breakdown
+    board_counts = {}
+    tier_counts = {}
+    fees = []
+    for s in nearby:
+        board_counts[s["board"]] = board_counts.get(s["board"], 0) + 1
+        tier_counts[s["fee_tier"]] = tier_counts.get(s["fee_tier"], 0) + 1
+        avg_fee = (s.get("annual_fee_min", 0) + s.get("annual_fee_max", 0)) / 2
+        if avg_fee > 0:
+            fees.append(avg_fee)
+    avg_fee = int(sum(fees) / len(fees)) if fees else 0
+
+    # Build PDF
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1.5 * cm, bottomMargin=1.5 * cm,
+                            leftMargin=2 * cm, rightMargin=2 * cm)
+
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle("Brand", parent=styles["Title"], textColor=colors.HexColor(BRAND),
+                              fontSize=22, spaceAfter=4, fontName="Helvetica-Bold"))
+    styles.add(ParagraphStyle("SubBrand", parent=styles["Normal"], textColor=colors.HexColor(ACCENT),
+                              fontSize=11, fontName="Helvetica-Bold", spaceAfter=12))
+    styles.add(ParagraphStyle("SectionHead", parent=styles["Heading2"], textColor=colors.HexColor(BRAND),
+                              fontSize=14, spaceBefore=16, spaceAfter=8, fontName="Helvetica-Bold"))
+    styles.add(ParagraphStyle("BodyText2", parent=styles["Normal"], fontSize=10, leading=14,
+                              spaceAfter=6, textColor=colors.HexColor("#374151")))
+    styles.add(ParagraphStyle("Small", parent=styles["Normal"], fontSize=8, leading=10,
+                              textColor=colors.HexColor("#9CA3AF")))
+    styles.add(ParagraphStyle("MetricValue", parent=styles["Normal"], fontSize=18,
+                              fontName="Helvetica-Bold", textColor=colors.HexColor(BRAND)))
+    styles.add(ParagraphStyle("MetricLabel", parent=styles["Normal"], fontSize=9,
+                              textColor=colors.HexColor("#6B7280")))
+    styles.add(ParagraphStyle("CellText", parent=styles["Normal"], fontSize=9, leading=11))
+
+    elems = []
+
+    # ── Header ──
+    elems.append(Paragraph("RoRa's School Intelligence Package", styles["Brand"]))
+    elems.append(Paragraph("Site Analysis Report", styles["SubBrand"]))
+    elems.append(HRFlowable(width="100%", thickness=2, color=colors.HexColor(BRAND), spaceAfter=12))
+
+    # Report meta
+    now = datetime.now().strftime("%d %b %Y, %I:%M %p")
+    meta_data = [
+        ["Report Date:", now, "Coordinates:", f"{req.lat:.4f}, {req.lng:.4f}"],
+        ["Analysis Radius:", f"{req.radius_km} km", "Area:", demo["area"] if demo else "N/A"],
+    ]
+    t = Table(meta_data, colWidths=[80, 140, 80, 140])
+    t.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#6B7280")),
+        ("TEXTCOLOR", (2, 0), (2, -1), colors.HexColor("#6B7280")),
+        ("FONTNAME", (1, 0), (1, -1), "Helvetica-Bold"),
+        ("FONTNAME", (3, 0), (3, -1), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    elems.append(t)
+    elems.append(Spacer(1, 10))
+
+    # ── Key Metrics Row ──
+    elems.append(Paragraph("Key Metrics", styles["SectionHead"]))
+    metric_data = [[
+        Paragraph(f"<b>{len(nearby)}</b>", styles["MetricValue"]),
+        Paragraph(f"<b>{premium_count}</b>", styles["MetricValue"]),
+        Paragraph(f"<b>{_fmt_inr(avg_fee)}</b>", styles["MetricValue"]),
+        Paragraph(f"<b>{school_age}%</b>", styles["MetricValue"]),
+    ], [
+        Paragraph("Schools in Radius", styles["MetricLabel"]),
+        Paragraph("Premium Schools", styles["MetricLabel"]),
+        Paragraph("Avg Annual Fee", styles["MetricLabel"]),
+        Paragraph("School-Age Pop.", styles["MetricLabel"]),
+    ]]
+    mt = Table(metric_data, colWidths=[110, 110, 110, 110])
+    mt.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F8FAFC")),
+        ("ROUNDEDCORNERS", [6, 6, 6, 6]),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elems.append(mt)
+    elems.append(Spacer(1, 6))
+
+    # ── Competition Analysis ──
+    elems.append(Paragraph("Competition Analysis", styles["SectionHead"]))
+
+    if board_counts:
+        board_data = [["Board", "Count", "% Share"]]
+        for b, c in sorted(board_counts.items(), key=lambda x: x[1], reverse=True):
+            pct = f"{c / len(nearby) * 100:.1f}%"
+            board_data.append([b, str(c), pct])
+        bt = Table(board_data, colWidths=[160, 80, 80])
+        bt.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        elems.append(bt)
+    else:
+        elems.append(Paragraph("No schools found within the radius. This is a greenfield opportunity.", styles["BodyText2"]))
+
+    if tier_counts:
+        elems.append(Spacer(1, 8))
+        tier_data = [["Fee Tier", "Count"]]
+        for t_name, c in sorted(tier_counts.items(), key=lambda x: x[1], reverse=True):
+            tier_data.append([t_name, str(c)])
+        tt = Table(tier_data, colWidths=[200, 80])
+        tt.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F97316")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FFF7ED")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        elems.append(tt)
+
+    # ── Property Prices ──
+    if price:
+        elems.append(Paragraph("Property Market Data", styles["SectionHead"]))
+        pp_data = [
+            ["Metric", "Value"],
+            ["Nearest Area", f"{price['area']} ({price_dist:.1f} km away)"],
+            ["Residential Price", f"INR {price['residential_sqft']:,}/sqft"],
+            ["Commercial Rent", f"INR {price['commercial_rent_sqft']}/sqft/month"],
+            ["Land Price", f"INR {price['land_sqft']:,}/sqft"],
+            ["YoY Appreciation", f"+{price['yoy_pct']}%"],
+            ["Micro Market", price["micro_market"]],
+            ["Trend", price["trend"]],
+        ]
+        pt = Table(pp_data, colWidths=[160, 280])
+        pt.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#065F46")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F0FDF4")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        elems.append(pt)
+
+    # ── Demographic Profile ──
+    if demo:
+        elems.append(Paragraph("Demographic Profile", styles["SectionHead"]))
+        dp_data = [
+            ["Metric", "Value"],
+            ["Area / Ward", demo.get("area", "N/A")],
+            ["Zone", demo.get("zone", "N/A")],
+            ["Population Density", f"{demo.get('population_density', 0):,.0f} /km\u00b2"],
+            ["Projected 2026 Population", f"{demo.get('projected_2026_population', 0):,}"],
+            ["School-Age Population %", f"{demo.get('school_age_pct', 0)}%"],
+            ["Avg Household Income", _fmt_inr(demo.get("avg_household_income", 0))],
+            ["Literacy Rate", f"{demo.get('literacy_rate', 0)}%"],
+            ["Education Index", f"{demo.get('education_index', 0):.2f}"],
+            ["Sex Ratio", f"{demo.get('sex_ratio', 0)}"],
+            ["Residential Growth", demo.get("residential_growth", "N/A")],
+            ["IT Corridor", "Yes" if demo.get("it_corridor") else "No"],
+        ]
+        dt = Table(dp_data, colWidths=[180, 260])
+        dt.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E40AF")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#EFF6FF")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        elems.append(dt)
+
+    # ── Top Nearby Schools ──
+    if nearby:
+        elems.append(Paragraph("Top Schools in Radius", styles["SectionHead"]))
+        school_data = [["#", "School Name", "Board", "Fee Range", "Dist."]]
+        for i, s in enumerate(nearby[:15]):
+            fee = f"{_fmt_inr(s.get('annual_fee_min', 0))}-{_fmt_inr(s.get('annual_fee_max', 0))}"
+            school_data.append([str(i + 1), s["name"][:40], s["board"], fee, f"{s['dist_km']} km"])
+        st = Table(school_data, colWidths=[25, 200, 55, 100, 50])
+        st.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("ALIGN", (0, 0), (0, -1), "CENTER"),
+            ("ALIGN", (4, 0), (4, -1), "CENTER"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F9FAFB")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        elems.append(st)
+
+    # ── Disclaimer ──
+    elems.append(Spacer(1, 20))
+    elems.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#E5E7EB"), spaceAfter=8))
+    elems.append(Paragraph(
+        "Disclaimer: This report is generated by RoRa's School Intelligence Package for analytical purposes only. "
+        "Data sources: Census India 2011 (projected to 2026), curated market research. Property prices are estimates "
+        "and may not reflect current market conditions. Please verify all data independently before making investment decisions.",
+        styles["Small"]
+    ))
+    elems.append(Paragraph(
+        f"Generated on {now} | RoRa's School Intelligence Package 2026",
+        ParagraphStyle("Footer", parent=styles["Small"], alignment=TA_CENTER, spaceBefore=6)
+    ))
+
+    doc.build(elems)
+    buf.seek(0)
+
+    filename = f"RoRa_SiteReport_{demo['area'] if demo else 'Location'}_{datetime.now().strftime('%Y%m%d')}.pdf"
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )

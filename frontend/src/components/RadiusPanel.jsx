@@ -1,6 +1,9 @@
 import React, { useState, useMemo } from "react";
+import axios from "axios";
 import L from "leaflet";
 import FinancialFeasibility from "./FinancialFeasibility";
+
+const API = process.env.REACT_APP_BACKEND_URL;
 
 const BOARD_COLORS = {
   CBSE: "#F97316", IB: "#9333EA", IGCSE: "#2563EB",
@@ -19,6 +22,7 @@ function fmtFee(min, max) {
 
 export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, propertyPrices, onClose, onSelectSchool }) {
   const [showFinancial, setShowFinancial] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
 
   // Find nearest property price data (must be called before early return)
   const nearestPrice = useMemo(() => {
@@ -222,6 +226,45 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, prope
             </span>
           </div>
           {showFinancial && <FinancialFeasibility pin={pin} nearestPrice={nearestPrice} />}
+        </div>
+
+        {/* Generate PDF Report */}
+        <div className="detail-section">
+          <button
+            data-testid="generate-report-btn"
+            onClick={async () => {
+              setReportLoading(true);
+              try {
+                const r = await axios.post(`${API}/api/analytics/report`, {
+                  lat: pin.lat, lng: pin.lng, radius_km: radiusKm,
+                }, { responseType: "blob" });
+                const url = window.URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `RoRa_SiteReport.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+              } catch (e) {
+                console.error("Report generation failed", e);
+              }
+              setReportLoading(false);
+            }}
+            style={{
+              width: "100%", padding: "10px 0", border: "none", borderRadius: 8,
+              background: reportLoading ? "#94A3B8" : "linear-gradient(135deg, #1E3A5F, #2563EB)",
+              color: "#fff", fontSize: 13, fontWeight: 700, cursor: reportLoading ? "wait" : "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+              transition: "opacity .15s",
+            }}
+            disabled={reportLoading}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+            </svg>
+            {reportLoading ? "Generating Report..." : "Download PDF Report"}
+          </button>
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@ import AdminPanel from "./components/AdminPanel";
 import AnalyticsPanel from "./components/AnalyticsPanel";
 import RecommendationPanel from "./components/RecommendationPanel";
 import RankingsPanel from "./components/RankingsPanel";
+import ComparisonPanel from "./components/ComparisonPanel";
 import "./App.css";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -55,6 +56,7 @@ export default function App() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showRecommendations, setShowRecommendations] = useState(false);
   const [showRankings, setShowRankings] = useState(false);
+  const [showComparison, setShowComparison] = useState(false);
 
   // Map ref for flying to location
   const [flyTarget, setFlyTarget] = useState(null);
@@ -158,7 +160,7 @@ export default function App() {
 
   const closeAllPanels = () => {
     setShowAdmin(false); setShowAnalytics(false);
-    setShowRecommendations(false); setShowRankings(false);
+    setShowRecommendations(false); setShowRankings(false); setShowComparison(false);
     setEditSchool(null); setSelectedSchool(null); setSelectedSite(null);
   };
 
@@ -217,9 +219,9 @@ export default function App() {
     setViewMode("map");
   };
 
-  const showRadiusPanel = droppedPin !== null && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
-  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
-  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings;
+  const showRadiusPanel = droppedPin !== null && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
+  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
+  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin && !showAnalytics && !showRecommendations && !showRankings && !showComparison;
 
   return (
     <div className="app-shell">
@@ -339,11 +341,23 @@ export default function App() {
             <span className="btn-label">Rankings</span>
           </button>
 
+          {/* Compare */}
+          <button
+            data-testid="compare-btn"
+            className={`btn-header ${showComparison ? "btn-header-active" : ""}`}
+            onClick={() => { setShowComparison(!showComparison); if (!showComparison) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowAdmin(false); setDroppedPin(null); } }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/>
+            </svg>
+            <span className="btn-label">Compare</span>
+          </button>
+
           {/* Admin */}
           <button
             data-testid="admin-btn"
             className={`btn-header ${showAdmin ? "btn-header-active" : ""}`}
-            onClick={() => { setShowAdmin(!showAdmin); if (!showAdmin) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); } }}
+            onClick={() => { setShowAdmin(!showAdmin); if (!showAdmin) { setShowAnalytics(false); setShowRecommendations(false); setShowRankings(false); setShowComparison(false); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); } }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
@@ -478,6 +492,12 @@ export default function App() {
               setSelectedSchool(s);
               setViewMode("map");
             }}
+          />
+        )}
+        {showComparison && (
+          <ComparisonPanel
+            onClose={() => setShowComparison(false)}
+            schools={schools}
           />
         )}
         {showRadiusPanel && (
