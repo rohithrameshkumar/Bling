@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
@@ -12,6 +12,12 @@ const BOARD_COLORS = {
   "CBSE+IB": "#7C3AED",
   "CBSE+IGCSE": "#0891B2",
   "ICSE+IGCSE": "#059669",
+};
+
+const DEMO_COLORS = {
+  population_density: { low: "#DBEAFE", high: "#1E40AF" },
+  avg_household_income: { low: "#D1FAE5", high: "#065F46" },
+  education_index: { low: "#FEF3C7", high: "#92400E" },
 };
 
 function boardColor(board) {
@@ -76,6 +82,27 @@ function BoundsUpdater({ schools }) {
   return null;
 }
 
+// Report viewport bounds on map move/zoom
+function ViewportTracker({ onBoundsChange }) {
+  const map = useMap();
+  useEffect(() => {
+    const handler = () => {
+      const b = map.getBounds();
+      onBoundsChange({
+        north: b.getNorth(),
+        south: b.getSouth(),
+        east: b.getEast(),
+        west: b.getWest(),
+      });
+    };
+    handler(); // initial
+    map.on("moveend", handler);
+    map.on("zoomend", handler);
+    return () => { map.off("moveend", handler); map.off("zoomend", handler); };
+  }, [map, onBoundsChange]);
+  return null;
+}
+
 // Density heatmap layer
 function HeatmapLayer({ schools, active }) {
   const map = useMap();
@@ -84,11 +111,8 @@ function HeatmapLayer({ schools, active }) {
     const pts = schools
       .filter((s) => s.lat >= 12.7 && s.lat <= 13.35 && s.lng >= 79.8 && s.lng <= 80.5)
       .map((s) => [s.lat, s.lng, 0.6]);
-    // eslint-disable-next-line no-undef
     const heat = L.heatLayer(pts, {
-      radius: 30,
-      blur: 20,
-      maxZoom: 14,
+      radius: 30, blur: 20, maxZoom: 14,
       gradient: { 0.2: "#3B82F6", 0.5: "#F97316", 0.8: "#EF4444", 1.0: "#7F1D1D" },
     });
     heat.addTo(map);
@@ -116,10 +140,71 @@ function MapClickHandler({ pinMode, onPinDrop }) {
   return null;
 }
 
+// Demographic overlay - colored circles for each area
+function DemographicLayer({ demographics, metric, active }) {
+  if (!active || !demographics.length) return null;
+
+  const values = demographics.map((d) => d[metric]).filter(Boolean);
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+
+  function getColor(val) {
+    const pct = maxVal === minVal ? 0.5 : (val - minVal) / (maxVal - minVal);
+    const scheme = DEMO_COLORS[metric] || DEMO_COLORS.population_density;
+    const lr = parseInt(scheme.low.slice(1, 3), 16);
+    const lg = parseInt(scheme.low.slice(3, 5), 16);
+    const lb = parseInt(scheme.low.slice(5, 7), 16);
+    const hr = parseInt(scheme.high.slice(1, 3), 16);
+    const hg = parseInt(scheme.high.slice(3, 5), 16);
+    const hb = parseInt(scheme.high.slice(5, 7), 16);
+    const r = Math.round(lr + pct * (hr - lr));
+    const g = Math.round(lg + pct * (hg - lg));
+    const b = Math.round(lb + pct * (hb - lb));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function fmtVal(d) {
+    if (metric === "population_density") return `${(d[metric] / 1000).toFixed(0)}K/km²`;
+    if (metric === "avg_household_income") return `₹${(d[metric] / 100000).toFixed(1)}L/yr`;
+    if (metric === "education_index") return `${(d[metric] * 100).toFixed(0)}%`;
+    return d[metric];
+  }
+
+  return (
+    <>
+      {demographics.map((d, i) => (
+        <CircleMarker
+          key={i}
+          center={[d.lat, d.lng]}
+          radius={metric === "population_density" ? Math.max(12, (d[metric] / maxVal) * 30) : 18}
+          pathOptions={{
+            color: getColor(d[metric]),
+            fillColor: getColor(d[metric]),
+            fillOpacity: 0.45,
+            weight: 2,
+          }}
+        >
+          <Popup>
+            <div className="popup-name">{d.area}</div>
+            <div className="popup-meta">{d.zone}</div>
+            <div className="popup-meta" style={{ marginTop: 4 }}>
+              {metric === "population_density" && `Pop. Density: ${(d.population_density / 1000).toFixed(0)}K/km²`}
+              {metric === "avg_household_income" && `Avg Income: ₹${(d.avg_household_income / 100000).toFixed(1)}L/yr`}
+              {metric === "education_index" && `Education Index: ${(d.education_index * 100).toFixed(0)}%`}
+            </div>
+            <div className="popup-meta">Growth: {d.residential_growth}</div>
+          </Popup>
+        </CircleMarker>
+      ))}
+    </>
+  );
+}
+
 export default function MapView({
   schools, sites, loading,
   onSelectSchool, onSelectSite, selectedSchool,
   showHeatmap, pinMode, droppedPin, radiusKm, onPinDrop,
+  onBoundsChange, demographics, showDemographics, demographicMetric,
 }) {
   const chennaiCenter = [13.0827, 80.2707];
 
@@ -127,8 +212,7 @@ export default function MapView({
     return (
       <div className="map-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#F8F9FA" }}>
         <div style={{ textAlign: "center", color: "#6B7280" }}>
-          <div style={{ fontSize: 32, marginBottom: 8 }}>🗺</div>
-          <div>Loading map data…</div>
+          <div style={{ fontSize: 32, marginBottom: 8 }}>Loading map data...</div>
         </div>
       </div>
     );
@@ -136,7 +220,6 @@ export default function MapView({
 
   return (
     <div className={`map-container${pinMode ? " pin-mode" : ""}`}>
-      {/* Pin mode hint */}
       {pinMode && (
         <div className="pin-mode-hint">
           Click anywhere on the map to drop a pin
@@ -149,10 +232,11 @@ export default function MapView({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <BoundsUpdater schools={schools} />
+        <ViewportTracker onBoundsChange={onBoundsChange} />
         <HeatmapLayer schools={schools} active={showHeatmap} />
         <MapClickHandler pinMode={pinMode} onPinDrop={onPinDrop} />
+        <DemographicLayer demographics={demographics} metric={demographicMetric} active={showDemographics} />
 
-        {/* School Markers */}
         {schools.map((school) => (
           <Marker
             key={school.id}
@@ -179,7 +263,6 @@ export default function MapView({
           </Marker>
         ))}
 
-        {/* Potential Site Markers */}
         {sites.map((site) => (
           <Marker
             key={site.id}
@@ -206,7 +289,6 @@ export default function MapView({
           </Marker>
         ))}
 
-        {/* Dropped Pin + Radius Circle */}
         {droppedPin && (
           <>
             <Marker position={[droppedPin.lat, droppedPin.lng]} icon={createPinIcon()} />

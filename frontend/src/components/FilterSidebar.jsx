@@ -12,7 +12,7 @@ function boardClass(b) {
   return "mixed";
 }
 
-export default function FilterSidebar({ meta, filters, setFilters, schoolCount }) {
+export default function FilterSidebar({ meta, filters, setFilters, schoolCount, totalCount }) {
   const toggle = (key, val) => {
     setFilters((prev) => {
       const arr = prev[key];
@@ -33,7 +33,7 @@ export default function FilterSidebar({ meta, filters, setFilters, schoolCount }
       {/* School Count */}
       <div className="school-count-badge" data-testid="school-count">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        {schoolCount} schools visible
+        {schoolCount} in view{totalCount && totalCount !== schoolCount ? ` / ${totalCount} total` : ""}
       </div>
 
       {/* Search */}
@@ -41,7 +41,7 @@ export default function FilterSidebar({ meta, filters, setFilters, schoolCount }
         <div className="sidebar-title">Search</div>
         <input
           className="search-input"
-          placeholder="School name or area…"
+          placeholder="School name or area..."
           value={filters.search}
           onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
           data-testid="search-input"

@@ -24,7 +24,7 @@ function fmt(min, max) {
   return `${f(min)} – ${f(max)}`;
 }
 
-export default function TableView({ schools, loading, onSelectSchool }) {
+export default function TableView({ schools, loading, onSelectSchool, onEditSchool }) {
   const [sortKey, setSortKey] = useState("id");
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(1);
@@ -65,7 +65,7 @@ export default function TableView({ schools, loading, onSelectSchool }) {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2">
           <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
         </svg>
-        Loading schools…
+        Loading schools...
       </div>
     );
   }
@@ -84,7 +84,7 @@ export default function TableView({ schools, loading, onSelectSchool }) {
               style={{ padding: "4px 10px", border: "1px solid #E5E7EB", borderRadius: 6, background: "#fff", fontSize: 12, cursor: page === 1 ? "not-allowed" : "pointer", opacity: page === 1 ? 0.5 : 1 }}
               data-testid="prev-page-btn"
             >
-              ← Prev
+              Prev
             </button>
             <span style={{ fontSize: 12, color: "#374151" }}>Page {page}/{pages}</span>
             <button
@@ -93,7 +93,7 @@ export default function TableView({ schools, loading, onSelectSchool }) {
               style={{ padding: "4px 10px", border: "1px solid #E5E7EB", borderRadius: 6, background: "#fff", fontSize: 12, cursor: page === pages ? "not-allowed" : "pointer", opacity: page === pages ? 0.5 : 1 }}
               data-testid="next-page-btn"
             >
-              Next →
+              Next
             </button>
           </div>
         )}
@@ -110,28 +110,22 @@ export default function TableView({ schools, loading, onSelectSchool }) {
             <th onClick={() => handleSort("fee_tier")}>Tier<SortIcon k="fee_tier" /></th>
             <th onClick={() => handleSort("student_strength")}>Students<SortIcon k="student_strength" /></th>
             <th>Management</th>
+            {onEditSchool && <th style={{ width: 50 }}>Edit</th>}
           </tr>
         </thead>
         <tbody>
           {slice.map((s) => {
             const tierStyle = TIER_STYLES[s.fee_tier] || TIER_STYLES["Mid-Range"];
             return (
-              <tr
-                key={s.id}
-                onClick={() => onSelectSchool(s)}
-                data-testid={`school-row-${s.id}`}
-              >
+              <tr key={s.id} data-testid={`school-row-${s.id}`}>
                 <td style={{ color: "#9CA3AF", fontSize: 11 }}>{s.id}</td>
-                <td>
+                <td onClick={() => onSelectSchool(s)} style={{ cursor: "pointer" }}>
                   <div style={{ fontWeight: 600, color: "#111827", fontSize: 13 }}>{s.name}</div>
-                  <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 1 }}>{s.address?.substring(0, 40)}…</div>
+                  <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 1 }}>{s.address?.substring(0, 40)}...</div>
                 </td>
                 <td style={{ color: "#374151" }}>{s.area}</td>
                 <td>
-                  <span
-                    className="board-pill"
-                    style={{ background: BOARD_COLORS[s.board] || "#6B7280" }}
-                  >
+                  <span className="board-pill" style={{ background: BOARD_COLORS[s.board] || "#6B7280" }}>
                     {s.board}
                   </span>
                 </td>
@@ -140,15 +134,27 @@ export default function TableView({ schools, loading, onSelectSchool }) {
                   {fmt(s.annual_fee_min, s.annual_fee_max)}
                 </td>
                 <td>
-                  <span
-                    className="tier-badge"
-                    style={{ background: tierStyle.bg, color: tierStyle.color }}
-                  >
+                  <span className="tier-badge" style={{ background: tierStyle.bg, color: tierStyle.color }}>
                     {s.fee_tier}
                   </span>
                 </td>
                 <td style={{ color: "#374151" }}>{s.student_strength ? `~${s.student_strength.toLocaleString("en-IN")}` : "N/A"}</td>
                 <td style={{ fontSize: 11, color: "#9CA3AF" }}>{s.management?.substring(0, 30)}</td>
+                {onEditSchool && (
+                  <td>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); onEditSchool(s); }}
+                      data-testid={`edit-school-${s.id}`}
+                      style={{
+                        padding: "3px 8px", background: "#EFF6FF", color: "#2563EB",
+                        border: "1px solid #BFDBFE", borderRadius: 4, fontSize: 11,
+                        cursor: "pointer", fontWeight: 600,
+                      }}
+                    >
+                      Edit
+                    </button>
+                  </td>
+                )}
               </tr>
             );
           })}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import RevenueCalculator from "./RevenueCalculator";
+import FeeTrendChart from "./FeeTrendChart";
 
 const BOARD_COLORS = {
   CBSE: "#F97316",
@@ -32,10 +33,11 @@ function Row({ label, value }) {
   );
 }
 
-export default function SchoolDetailPanel({ school, onClose, type }) {
+export default function SchoolDetailPanel({ school, onClose, type, onEdit }) {
   const isSchool = type === "school";
   const boardColor = isSchool ? (BOARD_COLORS[school.board] || "#6B7280") : "#EF4444";
   const [showRevCalc, setShowRevCalc] = useState(false);
+  const [showFeeTrend, setShowFeeTrend] = useState(false);
 
   return (
     <div className="detail-panel" data-testid="detail-panel">
@@ -48,33 +50,42 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
             {school.area}
           </div>
           {isSchool && (
-            <span
-              className="detail-board-badge"
-              style={{ background: boardColor }}
-            >
+            <span className="detail-board-badge" style={{ background: boardColor }}>
               {school.board}
             </span>
           )}
           {!isSchool && (
-            <span
-              className="detail-board-badge"
-              style={{ background: "#EF4444" }}
-            >
+            <span className="detail-board-badge" style={{ background: "#EF4444" }}>
               Premium CBSE Opportunity Site
             </span>
           )}
         </div>
-        <button
-          className="detail-close"
-          onClick={onClose}
-          data-testid="detail-close-btn"
-        >
-          ×
-        </button>
+        <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+          {isSchool && onEdit && (
+            <button
+              className="detail-close"
+              onClick={() => onEdit(school)}
+              data-testid="detail-edit-btn"
+              title="Edit school"
+              style={{ background: "#EFF6FF", color: "#2563EB" }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </button>
+          )}
+          <button
+            className="detail-close"
+            onClick={onClose}
+            data-testid="detail-close-btn"
+          >
+            x
+          </button>
+        </div>
       </div>
 
       <div className="detail-body">
-        {/* School Info */}
         {isSchool && (
           <>
             {/* Fee Highlight */}
@@ -86,19 +97,29 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
                 <div className="fee-label">Annual Fee (2026)</div>
               </div>
               <div style={{ marginLeft: "auto" }}>
-                <span
-                  style={{
-                    background: "#F3F4F6",
-                    color: "#374151",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                  }}
-                >
+                <span style={{
+                  background: "#F3F4F6", color: "#374151", fontSize: 11,
+                  fontWeight: 600, padding: "3px 8px", borderRadius: 6,
+                }}>
                   {school.fee_tier}
                 </span>
               </div>
+            </div>
+
+            {/* Fee Trend Chart */}
+            <div className="detail-section">
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+                onClick={() => setShowFeeTrend((v) => !v)}
+              >
+                <div className="detail-section-title" style={{ cursor: "pointer" }}>
+                  Fee Trend (2020–2026)
+                </div>
+                <span style={{ fontSize: 16, color: "#2563EB", fontWeight: 700 }}>
+                  {showFeeTrend ? "−" : "+"}
+                </span>
+              </div>
+              {showFeeTrend && <FeeTrendChart school={school} />}
             </div>
 
             {/* Key Details */}
@@ -143,15 +164,11 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
         {/* Site Analysis */}
         {!isSchool && (
           <>
-            {/* Opportunity Score */}
             <div className="detail-section">
               <div className="detail-section-title">Opportunity Score</div>
               <div className="opportunity-score">
                 <div className="score-bar">
-                  <div
-                    className="score-fill"
-                    style={{ width: `${(school.opportunity_score / 10) * 100}%` }}
-                  />
+                  <div className="score-fill" style={{ width: `${(school.opportunity_score / 10) * 100}%` }} />
                 </div>
                 <span className="score-value" data-testid="opportunity-score">
                   {school.opportunity_score}/10
@@ -159,27 +176,17 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
               </div>
             </div>
 
-            {/* Recommended Fee */}
             <div className="fee-highlight">
               <div>
-                <div className="fee-amount" style={{ color: "#EF4444" }}>
-                  {school.recommended_fee}
-                </div>
+                <div className="fee-amount" style={{ color: "#EF4444" }}>{school.recommended_fee}</div>
                 <div className="fee-label">Recommended Annual Fee Bracket</div>
               </div>
             </div>
 
-            {/* Key Metrics */}
             <div className="detail-section">
               <div className="detail-section-title">Market Analysis</div>
-              <Row
-                label="Nearest Premium CBSE"
-                value={`${school.nearest_premium_cbse_km} km away`}
-              />
-              <Row
-                label="Catchment Population"
-                value={`~${school.catchment_population?.toLocaleString("en-IN")}`}
-              />
+              <Row label="Nearest Premium CBSE" value={`${school.nearest_premium_cbse_km} km away`} />
+              <Row label="Catchment Population" value={`~${school.catchment_population?.toLocaleString("en-IN")}`} />
               <Row label="Competition Risk" value={school.competition_risk} />
               <Row label="Residential Growth" value={school.residential_growth} />
               <Row label="IT Cluster Proximity" value={`${school.it_proximity_km} km`} />
@@ -187,19 +194,16 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
               <Row label="Recommended Plot" value={school.recommended_plot_size} />
             </div>
 
-            {/* Target Enrollment */}
             <div className="detail-section">
               <div className="detail-section-title">Projection</div>
               <div className="detail-note">{school.target_enrollment}</div>
             </div>
 
-            {/* Rationale */}
             <div className="detail-section">
               <div className="detail-section-title">Why This Location?</div>
               <div className="detail-note">{school.rationale}</div>
             </div>
 
-            {/* Nearby Employers */}
             {school.key_employers_nearby && (
               <div className="detail-section">
                 <div className="detail-section-title">Key Nearby Employers</div>
@@ -207,7 +211,6 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
               </div>
             )}
 
-            {/* Revenue Projection Calculator */}
             <div className="detail-section">
               <div
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
@@ -223,7 +226,6 @@ export default function SchoolDetailPanel({ school, onClose, type }) {
               {showRevCalc && <RevenueCalculator site={school} />}
             </div>
 
-            {/* Maps Link */}
             <div className="detail-section">
               <a
                 href={`https://maps.google.com/?q=${school.lat},${school.lng}`}

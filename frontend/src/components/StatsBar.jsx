@@ -16,7 +16,7 @@ function fmt(n) {
   return `₹${n}`;
 }
 
-export default function StatsBar({ stats, loading }) {
+export default function StatsBar({ stats, loading, totalAll }) {
   if (!stats && !loading) return null;
 
   const total = stats?.total ?? 0;
@@ -27,14 +27,16 @@ export default function StatsBar({ stats, loading }) {
 
   return (
     <div className="stats-bar" data-testid="stats-bar">
-      {/* Total Schools */}
+      {/* Visible Schools */}
       <div className="stat-item">
         <div className="stat-icon" style={{ background: "#EFF6FF" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         </div>
         <div className="stat-info">
           <span className="stat-value" data-testid="stat-total">{loading ? "–" : total}</span>
-          <span className="stat-label">Schools on Map</span>
+          <span className="stat-label">
+            In View{totalAll && totalAll !== total ? ` / ${totalAll} total` : ""}
+          </span>
         </div>
       </div>
 
@@ -56,7 +58,7 @@ export default function StatsBar({ stats, loading }) {
         </div>
         <div className="stat-info">
           <span className="stat-value" style={{ fontSize: 13 }} data-testid="stat-top-zone">{loading ? "–" : topZone}</span>
-          <span className="stat-label">Highest Density Zone</span>
+          <span className="stat-label">Top Zone (In View)</span>
         </div>
       </div>
 
@@ -82,7 +84,7 @@ export default function StatsBar({ stats, loading }) {
         </div>
       </div>
 
-      {/* Potential Sites Note */}
+      {/* Potential Sites */}
       <div className="stat-item">
         <div className="stat-icon" style={{ background: "#FEF2F2" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>

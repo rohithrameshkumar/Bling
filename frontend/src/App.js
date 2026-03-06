@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import MapView from "./components/MapView";
 import FilterSidebar from "./components/FilterSidebar";
@@ -6,6 +6,7 @@ import StatsBar from "./components/StatsBar";
 import SchoolDetailPanel from "./components/SchoolDetailPanel";
 import TableView from "./components/TableView";
 import RadiusPanel from "./components/RadiusPanel";
+import AdminPanel from "./components/AdminPanel";
 import "./App.css";
 
 const API = process.env.REACT_APP_BACKEND_URL;
@@ -13,7 +14,6 @@ const API = process.env.REACT_APP_BACKEND_URL;
 export default function App() {
   const [schools, setSchools] = useState([]);
   const [sites, setSites] = useState([]);
-  const [stats, setStats] = useState(null);
   const [meta, setMeta] = useState({ boards: [], zones: [], fee_tiers: [] });
   const [filters, setFilters] = useState({ board: [], fee_tier: [], zone: [], search: "" });
   const [selectedSchool, setSelectedSchool] = useState(null);
@@ -22,11 +22,31 @@ export default function App() {
   const [showSites, setShowSites] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  // New feature states
+  // Feature states
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [pinMode, setPinMode] = useState(false);
   const [droppedPin, setDroppedPin] = useState(null);
   const [radiusKm, setRadiusKm] = useState(5);
+
+  // Viewport bounds
+  const [mapBounds, setMapBounds] = useState(null);
+
+  // Admin
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [editSchool, setEditSchool] = useState(null);
+
+  // Demographics
+  const [demographics, setDemographics] = useState([]);
+  const [showDemographics, setShowDemographics] = useState(false);
+  const [demographicMetric, setDemographicMetric] = useState("population_density");
+
+  // Coordinate input
+  const [showCoordInput, setShowCoordInput] = useState(false);
+  const [coordLat, setCoordLat] = useState("");
+  const [coordLng, setCoordLng] = useState("");
+
+  // Share
+  const [showCopied, setShowCopied] = useState(false);
 
   const fetchMeta = useCallback(async () => {
     const r = await axios.get(`${API}/api/schools/meta`);
@@ -38,6 +58,11 @@ export default function App() {
     setSites(r.data);
   }, []);
 
+  const fetchDemographics = useCallback(async () => {
+    const r = await axios.get(`${API}/api/demographics`);
+    setDemographics(r.data);
+  }, []);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -46,20 +71,50 @@ export default function App() {
       if (filters.fee_tier.length) params.fee_tier = filters.fee_tier.join(",");
       if (filters.zone.length) params.zone = filters.zone.join(",");
       if (filters.search) params.search = filters.search;
-      const [schoolsR, statsR] = await Promise.all([
+      const [schoolsR] = await Promise.all([
         axios.get(`${API}/api/schools`, { params }),
-        axios.get(`${API}/api/schools/stats`, { params }),
       ]);
       setSchools(schoolsR.data);
-      setStats(statsR.data);
     } catch (e) {
       console.error(e);
     }
     setLoading(false);
   }, [filters]);
 
-  useEffect(() => { fetchMeta(); fetchSites(); }, [fetchMeta, fetchSites]);
+  useEffect(() => { fetchMeta(); fetchSites(); fetchDemographics(); }, [fetchMeta, fetchSites, fetchDemographics]);
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Compute viewport-filtered schools for dynamic stats
+  const viewportSchools = useMemo(() => {
+    if (!mapBounds || viewMode !== "map") return schools;
+    return schools.filter(
+      (s) =>
+        s.lat >= mapBounds.south &&
+        s.lat <= mapBounds.north &&
+        s.lng >= mapBounds.west &&
+        s.lng <= mapBounds.east
+    );
+  }, [schools, mapBounds, viewMode]);
+
+  // Dynamic stats computed from viewport schools
+  const dynamicStats = useMemo(() => {
+    const docs = viewportSchools;
+    const total = docs.length;
+    const board_counts = {};
+    const zone_counts = {};
+    const tier_counts = {};
+    const fees = [];
+    for (const d of docs) {
+      board_counts[d.board] = (board_counts[d.board] || 0) + 1;
+      zone_counts[d.zone] = (zone_counts[d.zone] || 0) + 1;
+      tier_counts[d.fee_tier] = (tier_counts[d.fee_tier] || 0) + 1;
+      if (d.annual_fee_min > 0) {
+        fees.push((d.annual_fee_min + d.annual_fee_max) / 2);
+      }
+    }
+    const avg_fee = fees.length ? Math.round(fees.reduce((a, b) => a + b, 0) / fees.length) : 0;
+    return { total, board_counts, zone_counts, tier_counts, avg_fee };
+  }, [viewportSchools]);
 
   const handleDownload = () => {
     const params = new URLSearchParams();
@@ -74,24 +129,60 @@ export default function App() {
     if (pinMode) {
       setPinMode(false);
       setDroppedPin(null);
+      setShowCoordInput(false);
     } else {
       setPinMode(true);
       setSelectedSchool(null);
       setSelectedSite(null);
+      setShowAdmin(false);
     }
   };
 
   const handlePinDrop = (pin) => {
     setDroppedPin(pin);
     setPinMode(false);
+    setShowCoordInput(false);
     setSelectedSchool(null);
     setSelectedSite(null);
+    setShowAdmin(false);
+  };
+
+  const handleCoordSubmit = () => {
+    const lat = parseFloat(coordLat);
+    const lng = parseFloat(coordLng);
+    if (isNaN(lat) || isNaN(lng)) return;
+    handlePinDrop({ lat, lng });
+    setCoordLat("");
+    setCoordLng("");
+  };
+
+  const handleShare = () => {
+    const params = new URLSearchParams();
+    if (filters.board.length) params.set("board", filters.board.join(","));
+    if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
+    if (filters.zone.length) params.set("zone", filters.zone.join(","));
+    if (filters.search) params.set("search", filters.search);
+    if (viewMode !== "map") params.set("view", viewMode);
+    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setShowCopied(true);
+      setTimeout(() => setShowCopied(false), 2000);
+    });
+  };
+
+  const handleBoundsChange = useCallback((bounds) => {
+    setMapBounds(bounds);
+  }, []);
+
+  const handleAdminRefresh = () => {
+    fetchData();
+    fetchMeta();
   };
 
   // Determine which right panel to show
-  const showRadiusPanel = droppedPin !== null;
-  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel;
-  const showSitePanel = selectedSite !== null && !showRadiusPanel;
+  const showRadiusPanel = droppedPin !== null && !showAdmin;
+  const showSchoolPanel = selectedSchool !== null && !showRadiusPanel && !showAdmin;
+  const showSitePanel = selectedSite !== null && !showRadiusPanel && !showAdmin;
 
   return (
     <div className="app-shell">
@@ -110,6 +201,39 @@ export default function App() {
         </div>
 
         <div className="header-right">
+          {/* Demographics Toggle */}
+          <div style={{ position: "relative" }}>
+            <button
+              data-testid="demographics-btn"
+              className={`btn-ghost ${showDemographics ? "active" : ""}`}
+              onClick={() => setShowDemographics(!showDemographics)}
+              title="Toggle demographic overlay"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              Demographics
+            </button>
+            {showDemographics && (
+              <div className="demo-dropdown" data-testid="demo-metric-dropdown">
+                {[
+                  { key: "population_density", label: "Population Density" },
+                  { key: "avg_household_income", label: "Household Income" },
+                  { key: "education_index", label: "Education Index" },
+                ].map((m) => (
+                  <button
+                    key={m.key}
+                    data-testid={`demo-metric-${m.key}`}
+                    className={demographicMetric === m.key ? "active" : ""}
+                    onClick={() => setDemographicMetric(m.key)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Heatmap Toggle */}
           <button
             data-testid="heatmap-btn"
@@ -123,19 +247,63 @@ export default function App() {
             {showHeatmap ? "Hide Heatmap" : "Heatmap"}
           </button>
 
-          {/* Drop Pin Toggle */}
-          <button
-            data-testid="pin-mode-btn"
-            className={`btn-ghost ${pinMode ? "active pin-active" : ""}`}
-            onClick={togglePinMode}
-            title="Drop a pin to analyse competitor density within a radius"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
-              <circle cx="12" cy="10" r="3"/>
-            </svg>
-            {pinMode ? "Cancel Pin" : droppedPin ? "Re-drop Pin" : "Drop a Pin"}
-          </button>
+          {/* Drop Pin + Coordinate Input */}
+          <div style={{ display: "flex", alignItems: "center", gap: 4, position: "relative" }}>
+            <button
+              data-testid="pin-mode-btn"
+              className={`btn-ghost ${pinMode ? "active pin-active" : ""}`}
+              onClick={togglePinMode}
+              title="Drop a pin to analyse competitor density within a radius"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              {pinMode ? "Cancel" : droppedPin ? "Re-drop" : "Drop Pin"}
+            </button>
+            <button
+              data-testid="coord-input-btn"
+              className={`btn-ghost ${showCoordInput ? "active" : ""}`}
+              onClick={() => { setShowCoordInput(!showCoordInput); if (!showCoordInput) { setPinMode(false); } }}
+              title="Enter coordinates manually"
+              style={{ padding: "6px 8px" }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+              </svg>
+            </button>
+            {showCoordInput && (
+              <div className="coord-dropdown" data-testid="coord-input-panel">
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#6B7280", marginBottom: 6 }}>
+                  DROP PIN BY COORDINATES
+                </div>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <input
+                    type="number" step="0.0001" placeholder="Lat" value={coordLat}
+                    onChange={(e) => setCoordLat(e.target.value)}
+                    data-testid="coord-lat-input"
+                    style={{ width: 90, padding: "5px 8px", border: "1.5px solid #E5E7EB", borderRadius: 6, fontSize: 12 }}
+                  />
+                  <input
+                    type="number" step="0.0001" placeholder="Lng" value={coordLng}
+                    onChange={(e) => setCoordLng(e.target.value)}
+                    data-testid="coord-lng-input"
+                    style={{ width: 90, padding: "5px 8px", border: "1.5px solid #E5E7EB", borderRadius: 6, fontSize: 12 }}
+                  />
+                  <button
+                    onClick={handleCoordSubmit}
+                    data-testid="coord-submit-btn"
+                    style={{
+                      padding: "5px 12px", background: "#2563EB", color: "#fff", border: "none",
+                      borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer",
+                    }}
+                  >
+                    Go
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Show/Hide Sites */}
           <button
@@ -162,6 +330,32 @@ export default function App() {
             </button>
           </div>
 
+          {/* Admin */}
+          <button
+            data-testid="admin-btn"
+            className={`btn-ghost ${showAdmin ? "active" : ""}`}
+            onClick={() => { setShowAdmin(!showAdmin); setEditSchool(null); setDroppedPin(null); setSelectedSchool(null); setSelectedSite(null); }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Admin
+          </button>
+
+          {/* Share */}
+          <button
+            data-testid="share-btn"
+            className="btn-ghost"
+            onClick={handleShare}
+            title="Copy shareable link"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+            {showCopied ? "Copied!" : "Share"}
+          </button>
+
           {/* Download */}
           <button className="btn-primary" onClick={handleDownload} data-testid="download-btn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -170,13 +364,13 @@ export default function App() {
         </div>
       </header>
 
-      {/* Stats Bar */}
-      <StatsBar stats={stats} loading={loading} />
+      {/* Stats Bar - dynamic based on viewport */}
+      <StatsBar stats={dynamicStats} loading={loading} totalAll={schools.length} />
 
       {/* Main Layout */}
       <div className="main-layout">
         {/* Sidebar */}
-        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={schools.length} />
+        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={viewportSchools.length} totalCount={schools.length} />
 
         {/* Content */}
         <main className="main-content" data-testid="main-content">
@@ -185,25 +379,37 @@ export default function App() {
               schools={schools}
               sites={showSites ? sites : []}
               loading={loading}
-              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); }}
-              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); }}
+              onSelectSchool={(s) => { setSelectedSchool(s); setDroppedPin(null); setSelectedSite(null); setShowAdmin(false); }}
+              onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); setShowAdmin(false); }}
               selectedSchool={selectedSchool}
               showHeatmap={showHeatmap}
               pinMode={pinMode}
               droppedPin={droppedPin}
               radiusKm={radiusKm}
               onPinDrop={handlePinDrop}
+              onBoundsChange={handleBoundsChange}
+              demographics={demographics}
+              showDemographics={showDemographics}
+              demographicMetric={demographicMetric}
             />
           ) : (
             <TableView
               schools={schools}
               loading={loading}
               onSelectSchool={(s) => { setSelectedSchool(s); setViewMode("map"); }}
+              onEditSchool={(s) => { setEditSchool(s); setShowAdmin(true); }}
             />
           )}
         </main>
 
         {/* Right Panels */}
+        {showAdmin && (
+          <AdminPanel
+            onClose={() => { setShowAdmin(false); setEditSchool(null); }}
+            onRefresh={handleAdminRefresh}
+            editSchool={editSchool}
+          />
+        )}
         {showRadiusPanel && (
           <RadiusPanel
             pin={droppedPin}
@@ -215,7 +421,12 @@ export default function App() {
           />
         )}
         {showSchoolPanel && (
-          <SchoolDetailPanel school={selectedSchool} onClose={() => setSelectedSchool(null)} type="school" />
+          <SchoolDetailPanel
+            school={selectedSchool}
+            onClose={() => setSelectedSchool(null)}
+            type="school"
+            onEdit={(s) => { setEditSchool(s); setShowAdmin(true); setSelectedSchool(null); }}
+          />
         )}
         {showSitePanel && (
           <SchoolDetailPanel school={selectedSite} onClose={() => setSelectedSite(null)} type="site" />
