@@ -1,110 +1,82 @@
-# PRD — RoRa's School Intelligence Package
+# RoRa's School Intelligence Package - PRD
 
 ## Original Problem Statement
-Build a web application to analyze the private school landscape in Chennai, India. Map top 300 private schools, display on interactive map, allow filtering, provide admin CRUD, financial feasibility analysis, demographic overlays, property price integration, school rankings, recommendation engine, analytics dashboard, school comparison, PDF report builder, and mobile-responsive design.
+Build a web application to analyze the private school landscape in Chennai, India. Features include interactive maps, school data management, site opportunity analysis, financial feasibility modeling, analytics dashboards, and custom report generation.
 
-## Architecture
-- **Frontend**: React + TailwindCSS + react-leaflet + leaflet.heat + recharts
-- **Backend**: FastAPI (Python) with modular routers
+## Core Requirements
+1. Map top private schools with accurate GPS coordinates on interactive OpenStreetMap
+2. Display schools with filters for board, fee tier, zone, demographics
+3. Admin panel for CRUD operations and bulk data upload
+4. Add/edit/delete potential new school sites with financial inputs
+5. Financial feasibility module for new sites (10-year projection model)
+6. Dynamic analytics dashboard responding to map viewport
+7. School recommendation engine, ranking system, comparison tool
+8. Customizable PDF report builder
+9. Demographic data overlay, property price data, heatmap
+
+## User Personas
+- School chain operators evaluating new locations
+- Education investors analyzing market opportunities
+- Analysts comparing school performance metrics
+
+## Tech Stack
+- **Frontend**: React, TailwindCSS, react-leaflet, recharts, Shadcn UI
+- **Backend**: FastAPI, Pandas, reportlab
 - **Database**: MongoDB
-- **Maps**: 5 tile providers (CartoDB Light/Dark, OSM, Esri Satellite, OpenTopoMap)
-- **Geocoding**: Nominatim (OpenStreetMap)
-- **Charts**: recharts (BarChart, PieChart, AreaChart, LineChart)
-- **PDF Generation**: reportlab
-- **State Management**: React Context API (AppContext)
+- **Maps**: OpenStreetMap + CartoDB tiles
 
-## UI Layout (Dec 2025 Rework)
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  HEADER: Logo | Map/Table Toggle | Report | Insights | Admin | ... │
-├─────────────────────────────────────────────────────────────────────┤
-│  ANALYSIS TABS: [Analytics] [Recommend] [Rankings] [Compare]        │
-├─────────────────────────────────────────────────────────────────────┤
-│  STATS BAR: 275 in view | ₹89K avg fee | Central | Board chips | 7 Sites │
-├────────────┬────────────────────────────────────────────────────────┤
-│  SIDEBAR   │                    MAP / TABLE VIEW                    │
-│  - Map     │                                                        │
-│    Display │                  Quick Insights Card                   │
-│  - Search  │                                                        │
-│  - Filters │                                                        │
-│  - Demo    │                                                        │
-└────────────┴────────────────────────────────────────────────────────┘
-```
+## What's Been Implemented
 
-## Completed Features (as of Dec 2025)
+### Phase 1 - Core Platform (Complete)
+- Interactive map with school markers (color-coded by board type)
+- Filter sidebar (board, fee tier, zone, search, demographics overlay)
+- School detail panel, table view, radius analysis
+- Admin panel with CRUD and bulk upload
+- Site recommendations engine
+- Rankings and comparison tools
+- PDF report builder
+- Quick Insights card
+- Fee trend chart
+- Share map, location search, base map layers
 
-### Core Features
-- [x] 300 schools mapped with accurate GPS coordinates
-- [x] Interactive map with 5 switchable base maps
-- [x] Filter by board type, fee tier, zone, search
-- [x] Admin panel with full CRUD + Bulk upload + Excel download
-- [x] Dynamic viewport-based statistics
-- [x] Drop pin + radius analysis + coordinate input
-- [x] Share map view via URL + Mobile-responsive layout
+### Phase 2 - UI/Layout Rework (Complete)
+- Decluttered header with separate tab bar (Analytics, Recommend, Rankings, Compare)
+- Full-width dynamic Analytics Dashboard (viewport-responsive)
+- "Hide All Schools" toggle in sidebar
+- Site Opportunities dropdown in header
+- Heatmap toggle moved to sidebar
+- State management refactored to React Context (AppContext.js)
 
-### Header (Decluttered - Dec 2025)
-- [x] **Report button (orange)** - Enables pin mode to generate site report
-- [x] **Insights toggle** - Show/hide Quick Insights card
-- [x] **Admin button** - Open admin panel
-- [x] **Share button** - Copy shareable URL
-- [x] **Download button** - Export as Excel
-- [x] **Map/Table toggle** - Switch views
+### Phase 3 - Add Potential Sites (Complete - Feb 2026)
+- Full CRUD for potential school sites via AddSitePanel
+- 5-tab form: Basic Info, Land & Property, Financial Inputs, Revenue Assumptions, Cost Assumptions
+- Financial feasibility calculator (10-year projection: payback, IRR, viability)
+- Distinct green pin markers on map for potential sites
+- Edit sites from map popup
+- Map legend updated with "New School Site" entry
+- Backend: /api/potential-sites CRUD + /api/potential-sites/calculate-feasibility
+- Data model based on user-provided Chennai Pipeline Excel sheet
+- Financial logic from New Schools Financial Model Excel
 
-### Analysis Tabs (NEW - Dec 2025)
-- [x] **Separate tab bar** below header with 4 tabs:
-  - Analytics | Recommend | Rankings | Compare
-- [x] Clicking tab opens respective full-width panel
+## Prioritized Backlog
 
-### Sidebar - Map Display Controls
-- [x] **Schools Visible toggle** - Show/hide all school markers
-- [x] **Sites Visible toggle** - Show/hide site opportunity markers
-- [x] **Heatmap toggle** - Enable/disable density heatmap
-- [x] **Drop Analysis Pin** - Enable pin mode from sidebar
+### P1 - Enhance Property Price Data
+- Add timestamps and simulated quarterly growth rates to static property price data
+- User approved the static data + simulated updates approach
 
-### Analytics Dashboard (REWORKED - Dec 2025)
-- [x] **Full-width overlay** when Analytics tab is active
-- [x] **Dynamic viewport filtering** - Shows "X schools in current view"
-- [x] **7 Chart Cards** in 2-column grid:
-  1. Board Distribution (Pie chart)
-  2. Schools by Zone (Horizontal bar)
-  3. Fee Tier Distribution (Vertical bar)
-  4. Average Fee by Board (Horizontal bar)
-  5. **Fee Trends by Zone (2021-2028)** - Full-width area chart
-  6. Average Fee by Zone (Line chart)
-  7. Top Areas by School Count (Horizontal bar)
-- [x] **Summary Stats** at bottom: Total Schools, Board Types, Zones, Avg Growth
+### P2 - Future Enhancements
+- Further analytics and financial modeling refinements
+- Additional data overlays or integrations
+- Real-time property price API (blocked - no free service found)
 
-### Other Analysis Panels
-- [x] **Recommendation Engine** - AI-powered area scoring
-- [x] **School Rankings** - Composite score system
-- [x] **School Comparison** - Compare up to 3 schools with radar charts
+## Key DB Schema
+- **schools**: { name, board, fees, lat, lng, area, zone, ... }
+- **potential_sites**: { id, location, area, broker, model, priority, lat, lng, land_area_acres, rent_per_sqft, total_bua_sqft, phase1/2_bua_sqft, base_tuition_fee, feasibility: { payback_years, irr, initial_investment, is_viable, yearly_projections }, ... }
 
-### PDF Reports
-- [x] **Custom PDF Report Builder** - Select sections to include
-- [x] **Export Comparison as PDF** - School comparison report
-
-### Quick Insights
-- [x] **Investment opportunities card** - Top underserved areas, growing zones, premium gaps
-
-### Sites Dropdown
-- [x] **"7 NEW SITE OPPORTUNITIES"** clickable in stats bar
-- [x] Dropdown shows all sites with fly-to functionality
-
-## API Endpoints
-- Schools: GET/POST/PUT/DELETE `/api/schools/*`
-- Analytics: GET `/api/analytics/charts`, `/recommendations`, `/rankings`, `/fee-trends`, `/quick-insights`
-- Reports: POST `/api/reports/generate`, `/comparison`
-- Data: GET `/api/sites`, `/demographics`, `/property-prices`
-
-## Static Data
-- **Property Prices**: Curated static data (no free API for India)
-- **Fee Projections**: 2027-2028 projected based on 8.7% avg growth
-
-## Testing Status
-- **Frontend**: 100% (9/9 features verified - iteration 15)
-- **Last Test Report**: `/app/test_reports/iteration_15.json`
-
-## Backlog
-- [ ] User authentication for admin
-- [ ] Real-time property price API (pending India API availability)
-- [ ] School data editing audit log
+## Key API Endpoints
+- `/api/schools` - School CRUD
+- `/api/potential-sites` - Potential site CRUD
+- `/api/potential-sites/calculate-feasibility` - Financial analysis
+- `/api/analytics/{chart_type}` - Dynamic analytics
+- `/api/recommendations` - Site recommendations
+- `/api/reports/generate` - PDF reports
