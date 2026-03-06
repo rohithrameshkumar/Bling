@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import RevenueCalculator from "./RevenueCalculator";
+import FinancialFeasibility from "./FinancialFeasibility";
 import FeeTrendChart from "./FeeTrendChart";
 
 const BOARD_COLORS = {
@@ -36,7 +36,7 @@ function Row({ label, value }) {
 export default function SchoolDetailPanel({ school, onClose, type, onEdit }) {
   const isSchool = type === "school";
   const boardColor = isSchool ? (BOARD_COLORS[school.board] || "#6B7280") : "#EF4444";
-  const [showRevCalc, setShowRevCalc] = useState(false);
+  const [showFinancial, setShowFinancial] = useState(false);
   const [showFeeTrend, setShowFeeTrend] = useState(false);
 
   return (
@@ -214,16 +214,16 @@ export default function SchoolDetailPanel({ school, onClose, type, onEdit }) {
             <div className="detail-section">
               <div
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
-                onClick={() => setShowRevCalc((v) => !v)}
+                onClick={() => setShowFinancial((v) => !v)}
               >
                 <div className="detail-section-title" style={{ cursor: "pointer" }}>
-                  Revenue Projection Calculator
+                  Financial Feasibility Assessment
                 </div>
                 <span style={{ fontSize: 16, color: "#2563EB", fontWeight: 700 }}>
-                  {showRevCalc ? "−" : "+"}
+                  {showFinancial ? "−" : "+"}
                 </span>
               </div>
-              {showRevCalc && <RevenueCalculator site={school} />}
+              {showFinancial && <FinancialFeasibility site={school} />}
             </div>
 
             <div className="detail-section">

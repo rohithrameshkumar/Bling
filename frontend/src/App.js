@@ -48,6 +48,9 @@ export default function App() {
   // Share
   const [showCopied, setShowCopied] = useState(false);
 
+  // Mobile sidebar
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   const fetchMeta = useCallback(async () => {
     const r = await axios.get(`${API}/api/schools/meta`);
     setMeta(r.data);
@@ -220,6 +223,9 @@ export default function App() {
                   { key: "population_density", label: "Population Density" },
                   { key: "avg_household_income", label: "Household Income" },
                   { key: "education_index", label: "Education Index" },
+                  { key: "school_age_pct", label: "School-Age Population %" },
+                  { key: "literacy_rate", label: "Literacy Rate" },
+                  { key: "ward_population", label: "Ward Population" },
                 ].map((m) => (
                   <button
                     key={m.key}
@@ -369,8 +375,13 @@ export default function App() {
 
       {/* Main Layout */}
       <div className="main-layout">
+        {/* Mobile sidebar backdrop */}
+        {mobileSidebarOpen && (
+          <div className="mobile-sidebar-backdrop visible" onClick={() => setMobileSidebarOpen(false)} />
+        )}
+
         {/* Sidebar */}
-        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={viewportSchools.length} totalCount={schools.length} />
+        <FilterSidebar meta={meta} filters={filters} setFilters={setFilters} schoolCount={viewportSchools.length} totalCount={schools.length} mobileOpen={mobileSidebarOpen} />
 
         {/* Content */}
         <main className="main-content" data-testid="main-content">
@@ -432,6 +443,17 @@ export default function App() {
           <SchoolDetailPanel school={selectedSite} onClose={() => setSelectedSite(null)} type="site" />
         )}
       </div>
+
+      {/* Mobile Filter Toggle Button */}
+      <button
+        className="mobile-filter-toggle"
+        onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+        data-testid="mobile-filter-toggle"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+        </svg>
+      </button>
     </div>
   );
 }

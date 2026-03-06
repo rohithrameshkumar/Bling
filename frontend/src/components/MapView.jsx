@@ -18,6 +18,9 @@ const DEMO_COLORS = {
   population_density: { low: "#DBEAFE", high: "#1E40AF" },
   avg_household_income: { low: "#D1FAE5", high: "#065F46" },
   education_index: { low: "#FEF3C7", high: "#92400E" },
+  school_age_pct: { low: "#FCE7F3", high: "#9D174D" },
+  literacy_rate: { low: "#E0E7FF", high: "#3730A3" },
+  ward_population: { low: "#FEE2E2", high: "#991B1B" },
 };
 
 function boardColor(board) {
@@ -167,8 +170,20 @@ function DemographicLayer({ demographics, metric, active }) {
     if (metric === "population_density") return `${(d[metric] / 1000).toFixed(0)}K/km²`;
     if (metric === "avg_household_income") return `₹${(d[metric] / 100000).toFixed(1)}L/yr`;
     if (metric === "education_index") return `${(d[metric] * 100).toFixed(0)}%`;
+    if (metric === "school_age_pct") return `${d[metric]}%`;
+    if (metric === "literacy_rate") return `${d[metric]}%`;
+    if (metric === "ward_population") return `${(d[metric] / 1000).toFixed(0)}K`;
     return d[metric];
   }
+
+  const metricLabels = {
+    population_density: "Pop. Density",
+    avg_household_income: "Avg Income",
+    education_index: "Education Index",
+    school_age_pct: "School-Age Pop.",
+    literacy_rate: "Literacy Rate",
+    ward_population: "Ward Population",
+  };
 
   return (
     <>
@@ -188,11 +203,13 @@ function DemographicLayer({ demographics, metric, active }) {
             <div className="popup-name">{d.area}</div>
             <div className="popup-meta">{d.zone}</div>
             <div className="popup-meta" style={{ marginTop: 4 }}>
-              {metric === "population_density" && `Pop. Density: ${(d.population_density / 1000).toFixed(0)}K/km²`}
-              {metric === "avg_household_income" && `Avg Income: ₹${(d.avg_household_income / 100000).toFixed(1)}L/yr`}
-              {metric === "education_index" && `Education Index: ${(d.education_index * 100).toFixed(0)}%`}
+              {metricLabels[metric]}: {fmtVal(d)}
             </div>
             <div className="popup-meta">Growth: {d.residential_growth}</div>
+            {d.it_corridor && <div className="popup-meta" style={{ color: "#2563EB", fontWeight: 600 }}>IT Corridor</div>}
+            {d.ward_population && metric !== "ward_population" && (
+              <div className="popup-meta">Population: {(d.ward_population / 1000).toFixed(0)}K</div>
+            )}
           </Popup>
         </CircleMarker>
       ))}

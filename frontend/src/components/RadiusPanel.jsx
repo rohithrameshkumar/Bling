@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import L from "leaflet";
+import FinancialFeasibility from "./FinancialFeasibility";
 
 const BOARD_COLORS = {
   CBSE: "#F97316", IB: "#9333EA", IGCSE: "#2563EB",
@@ -17,6 +18,7 @@ function fmtFee(min, max) {
 }
 
 export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClose, onSelectSchool }) {
+  const [showFinancial, setShowFinancial] = useState(false);
   if (!pin) return null;
 
   const nearby = schools
@@ -157,6 +159,22 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
               ))}
             </div>
           )}
+        </div>
+
+        {/* Financial Feasibility for this pin */}
+        <div className="detail-section">
+          <div
+            style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+            onClick={() => setShowFinancial((v) => !v)}
+          >
+            <div className="detail-section-title" style={{ cursor: "pointer" }}>
+              Financial Feasibility Assessment
+            </div>
+            <span style={{ fontSize: 16, color: "#2563EB", fontWeight: 700 }}>
+              {showFinancial ? "−" : "+"}
+            </span>
+          </div>
+          {showFinancial && <FinancialFeasibility pin={pin} />}
         </div>
       </div>
     </div>

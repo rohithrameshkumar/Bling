@@ -279,3 +279,135 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxyge
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+
+/* ─── Mobile Responsive ─────────────────────────────────────────────────── */
+
+/* Tablet (max-width 1024px) */
+@media (max-width: 1024px) {
+  .header-right { gap: 6px; }
+  .btn-ghost { padding: 5px 8px; font-size: 12px; gap: 4px; }
+  .btn-primary { padding: 6px 10px; font-size: 12px; }
+  .header-title { font-size: 14px; }
+  .filter-sidebar { width: 240px; padding: 12px; }
+  .detail-panel { width: 340px; }
+  .stats-bar { padding: 0 12px; height: 44px; }
+  .stat-icon { width: 26px; height: 26px; }
+  .stat-value { font-size: 14px; }
+  .stat-item { padding: 0 12px; gap: 6px; }
+}
+
+/* Mobile (max-width 768px) */
+@media (max-width: 768px) {
+  /* Header collapses */
+  .app-header {
+    height: auto; min-height: 48px;
+    flex-wrap: wrap; padding: 8px 12px; gap: 8px;
+  }
+  .header-left { flex: 0 0 auto; }
+  .header-title { font-size: 13px; }
+  .header-right {
+    flex: 1 1 100%; order: 2;
+    flex-wrap: wrap; gap: 6px;
+    justify-content: flex-start;
+  }
+  .btn-ghost { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  .btn-ghost svg { width: 12px; height: 12px; }
+  .btn-primary { padding: 5px 10px; font-size: 11px; }
+  .view-toggle button { padding: 4px 8px; font-size: 11px; }
+
+  /* Stats bar horizontal scroll */
+  .stats-bar {
+    height: auto; min-height: 40px; padding: 6px 10px;
+    overflow-x: auto; white-space: nowrap; gap: 0;
+  }
+  .stat-item { padding: 0 10px; gap: 6px; }
+  .stat-icon { width: 22px; height: 22px; }
+  .stat-value { font-size: 12px; }
+  .stat-label { font-size: 9px; }
+  .board-chips { gap: 4px; }
+  .board-chip { font-size: 9px; padding: 2px 6px; }
+
+  /* Sidebar becomes collapsible overlay */
+  .filter-sidebar {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    z-index: 400; width: 260px;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    box-shadow: 4px 0 20px rgba(0,0,0,.15);
+  }
+  .filter-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Main content full width */
+  .main-content { width: 100%; }
+
+  /* Detail panel becomes bottom sheet */
+  .detail-panel {
+    position: fixed !important;
+    top: auto !important; bottom: 0 !important;
+    left: 0 !important; right: 0 !important;
+    width: 100% !important; max-height: 65vh;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 30px rgba(0,0,0,.15);
+  }
+  .detail-body { max-height: 55vh; }
+
+  /* Map fills screen */
+  .map-container { width: 100%; height: 100%; }
+
+  /* Table horizontal scroll */
+  .table-container { overflow-x: auto; }
+  .schools-table th, .schools-table td { font-size: 11px; padding: 4px 6px; }
+
+  /* Dropdowns */
+  .coord-dropdown { min-width: 240px; right: -20px; }
+  .demo-dropdown { min-width: 160px; left: -40px; }
+}
+
+/* Small Phone (max-width 480px) */
+@media (max-width: 480px) {
+  .app-header { padding: 6px 8px; }
+  .header-logo svg { width: 22px; height: 22px; }
+  .header-title { font-size: 12px; }
+  .header-badge { font-size: 8px; padding: 1px 5px; }
+  .header-right { gap: 4px; }
+
+  /* Hide text labels on smallest screens */
+  .btn-ghost span:not(:first-child) { display: none; }
+  .btn-ghost { padding: 5px 6px; }
+  .btn-primary span:not(:first-child) { display: none; }
+  .btn-primary { padding: 5px 8px; }
+
+  .stats-bar { min-height: 36px; padding: 4px 6px; }
+  .stat-item:nth-child(n+4) { display: none; }
+
+  .filter-sidebar { width: 85vw; }
+  .detail-panel { max-height: 75vh; }
+}
+
+/* Mobile sidebar toggle button */
+.mobile-filter-toggle {
+  display: none;
+  position: fixed; bottom: 16px; left: 16px;
+  z-index: 500; width: 44px; height: 44px;
+  border-radius: 50%; border: none; cursor: pointer;
+  background: #2563EB; color: white;
+  box-shadow: 0 4px 12px rgba(37,99,235,.4);
+  align-items: center; justify-content: center;
+  transition: transform .15s;
+}
+.mobile-filter-toggle:hover { transform: scale(1.1); }
+@media (max-width: 768px) {
+  .mobile-filter-toggle { display: flex; }
+}
+
+/* Mobile sidebar overlay/backdrop */
+.mobile-sidebar-backdrop {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,.3); z-index: 399;
+}
+@media (max-width: 768px) {
+  .mobile-sidebar-backdrop.visible { display: block; }
+}
