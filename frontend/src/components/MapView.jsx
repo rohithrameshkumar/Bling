@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -6,12 +6,8 @@ import "leaflet.heat";
 import LocationSearch from "./LocationSearch";
 
 const BOARD_COLORS = {
-  CBSE: "#F97316",
-  IB: "#9333EA",
-  IGCSE: "#2563EB",
-  ICSE: "#16A34A",
-  "CBSE+IB": "#7C3AED",
-  "CBSE+IGCSE": "#0891B2",
+  CBSE: "#F97316", IB: "#9333EA", IGCSE: "#2563EB",
+  ICSE: "#16A34A", "CBSE+IB": "#7C3AED", "CBSE+IGCSE": "#0891B2",
   "ICSE+IGCSE": "#059669",
 };
 
@@ -32,9 +28,25 @@ const DEMO_COLORS = {
   projected_2026_population: { low: "#CFFAFE", high: "#155E75" },
 };
 
-function boardColor(board) {
-  return BOARD_COLORS[board] || "#6B7280";
-}
+const METRIC_LABELS = {
+  population_density: "Pop. Density", avg_household_income: "Avg Income",
+  education_index: "Education Idx", school_age_pct: "School-Age %",
+  literacy_rate: "Literacy Rate", ward_population: "Ward Pop.",
+  sex_ratio: "Sex Ratio", residential_growth_score: "Growth",
+  it_corridor_score: "IT Corridor", schools_in_area: "Schools",
+  avg_fee_in_area: "Avg Fee", underserved_score: "Under-served",
+  census_2011_population: "Pop. 2011", projected_2026_population: "Pop. 2026",
+};
+
+const BASE_MAPS = [
+  { id: "light", name: "Light", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", attr: "&copy; OSM &copy; CARTO" },
+  { id: "dark", name: "Dark", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attr: "&copy; OSM &copy; CARTO" },
+  { id: "street", name: "Street", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attr: "&copy; OpenStreetMap" },
+  { id: "satellite", name: "Satellite", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "&copy; Esri" },
+  { id: "topo", name: "Topo", url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "&copy; OpenTopoMap" },
+];
+
+function boardColor(b) { return BOARD_COLORS[b] || "#6B7280"; }
 
 function createSchoolIcon(board, isSelected) {
   const color = boardColor(board);
@@ -42,38 +54,32 @@ function createSchoolIcon(board, isSelected) {
   const label = board === "CBSE+IB" ? "CB+IB" : board === "CBSE+IGCSE" ? "CB+IG" : board.substring(0, 2);
   return L.divIcon({
     html: `<div class="school-marker" style="background:${color};width:${size}px;height:${size}px;${isSelected ? "box-shadow:0 0 0 3px white,0 0 0 5px " + color + ";" : ""}">${label}</div>`,
-    className: "",
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
+    className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2],
   });
 }
 
 function createSiteIcon() {
   return L.divIcon({
     html: `<div class="site-marker" title="Potential Site">&#9733;</div>`,
-    className: "",
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
-    popupAnchor: [0, -20],
+    className: "", iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -20],
   });
 }
 
 function createPinIcon() {
   return L.divIcon({
     html: `<div style="background:#2563EB;width:18px;height:18px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #2563EB,0 3px 10px rgba(37,99,235,.5)"></div>`,
-    className: "",
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    className: "", iconSize: [18, 18], iconAnchor: [9, 9],
   });
 }
 
 function formatFee(min, max) {
   if (!min && !max) return "N/A";
-  const fmt = (v) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(0)}K` : `₹${v}`);
+  const fmt = (v) => (v >= 100000 ? `${(v / 100000).toFixed(1)}L` : v >= 1000 ? `${(v / 1000).toFixed(0)}K` : `${v}`);
   if (!max) return fmt(min);
   return `${fmt(min)} - ${fmt(max)}`;
 }
+
+// ── Map helper components ──────────────────────────────────────────────────
 
 function BoundsUpdater({ schools }) {
   const map = useMap();
@@ -96,9 +102,7 @@ function BoundsUpdater({ schools }) {
 function FlyToHandler({ flyTarget }) {
   const map = useMap();
   useEffect(() => {
-    if (flyTarget) {
-      map.flyTo([flyTarget.lat, flyTarget.lng], 14, { duration: 1.2 });
-    }
+    if (flyTarget) map.flyTo([flyTarget.lat, flyTarget.lng], 14, { duration: 1.2 });
   }, [flyTarget, map]);
   return null;
 }
@@ -108,12 +112,7 @@ function ViewportTracker({ onBoundsChange }) {
   useEffect(() => {
     const handler = () => {
       const b = map.getBounds();
-      onBoundsChange({
-        north: b.getNorth(),
-        south: b.getSouth(),
-        east: b.getEast(),
-        west: b.getWest(),
-      });
+      onBoundsChange({ north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() });
     };
     handler();
     map.on("moveend", handler);
@@ -140,35 +139,6 @@ function HeatmapLayer({ schools, active }) {
   return null;
 }
 
-// Demographic heatmap using leaflet.heat with metric-weighted data
-function DemographicHeatmapLayer({ demographics, metric, active }) {
-  const map = useMap();
-  useEffect(() => {
-    if (!active || !demographics.length) return;
-    const values = demographics.map((d) => d[metric] || 0).filter(Boolean);
-    const maxVal = Math.max(...values);
-    if (maxVal === 0) return;
-
-    const pts = demographics
-      .filter((d) => d[metric])
-      .map((d) => [d.lat, d.lng, (d[metric] / maxVal) * 0.8 + 0.1]);
-
-    const scheme = DEMO_COLORS[metric] || DEMO_COLORS.population_density;
-    const heat = L.heatLayer(pts, {
-      radius: 40, blur: 30, maxZoom: 14, minOpacity: 0.3,
-      gradient: {
-        0.0: scheme.low,
-        0.3: scheme.low,
-        0.6: scheme.high + "AA",
-        1.0: scheme.high,
-      },
-    });
-    heat.addTo(map);
-    return () => { map.removeLayer(heat); };
-  }, [demographics, metric, active, map]);
-  return null;
-}
-
 function MapClickHandler({ pinMode, onPinDrop }) {
   const map = useMap();
   useEffect(() => {
@@ -176,111 +146,195 @@ function MapClickHandler({ pinMode, onPinDrop }) {
     container.style.cursor = pinMode ? "crosshair" : "";
     return () => { container.style.cursor = ""; };
   }, [pinMode, map]);
-
-  useMapEvents({
-    click: (e) => {
-      if (pinMode) {
-        onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
-      }
-    },
-  });
+  useMapEvents({ click: (e) => { if (pinMode) onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng }); } });
   return null;
 }
 
-function DemographicLayer({ demographics, metric, active }) {
-  if (!active || !demographics.length) return null;
+// ── Base Map Control ───────────────────────────────────────────────────────
 
-  const values = demographics.map((d) => d[metric]).filter(Boolean);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
+function BaseMapControl() {
+  const map = useMap();
+  const [active, setActive] = useState("light");
+  const [expanded, setExpanded] = useState(false);
+  const layerRef = useRef(null);
 
-  function getColor(val) {
+  useEffect(() => {
+    const bm = BASE_MAPS.find((b) => b.id === active);
+    if (layerRef.current) map.removeLayer(layerRef.current);
+    layerRef.current = L.tileLayer(bm.url, { attribution: bm.attr, maxZoom: 19 });
+    layerRef.current.addTo(map);
+    layerRef.current.bringToBack();
+    return () => { if (layerRef.current) map.removeLayer(layerRef.current); };
+  }, [active, map]);
+
+  return (
+    <div
+      className="basemap-control"
+      data-testid="basemap-control"
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+    >
+      {expanded ? (
+        <div className="basemap-options">
+          {BASE_MAPS.map((bm) => (
+            <button
+              key={bm.id}
+              data-testid={`basemap-${bm.id}`}
+              className={`basemap-option${active === bm.id ? " active" : ""}`}
+              onClick={() => { setActive(bm.id); setExpanded(false); }}
+            >
+              <div className={`basemap-thumb basemap-thumb-${bm.id}`} />
+              <span>{bm.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button className="basemap-toggle" data-testid="basemap-toggle">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+          <span style={{ fontSize: 11 }}>{BASE_MAPS.find((b) => b.id === active)?.name}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── Multi-Metric Demographic Heatmap Layer ─────────────────────────────────
+
+function DemographicHeatmapLayers({ demographics, metrics, active }) {
+  const map = useMap();
+  const layersRef = useRef([]);
+
+  useEffect(() => {
+    // Clean up old layers
+    layersRef.current.forEach((l) => map.removeLayer(l));
+    layersRef.current = [];
+
+    if (!active || !demographics.length || !metrics.length) return;
+
+    metrics.forEach((metric) => {
+      const values = demographics.map((d) => d[metric] || 0).filter(Boolean);
+      const maxVal = Math.max(...values);
+      if (maxVal === 0) return;
+
+      const pts = demographics
+        .filter((d) => d[metric])
+        .map((d) => [d.lat, d.lng, (d[metric] / maxVal) * 0.8 + 0.1]);
+
+      const scheme = DEMO_COLORS[metric] || DEMO_COLORS.population_density;
+      const opacity = Math.max(0.2, 0.5 / metrics.length);
+      const heat = L.heatLayer(pts, {
+        radius: 40, blur: 30, maxZoom: 14, minOpacity: opacity,
+        gradient: { 0.0: scheme.low, 0.3: scheme.low, 0.6: scheme.high + "AA", 1.0: scheme.high },
+      });
+      heat.addTo(map);
+      layersRef.current.push(heat);
+    });
+
+    return () => {
+      layersRef.current.forEach((l) => map.removeLayer(l));
+      layersRef.current = [];
+    };
+  }, [demographics, metrics, active, map]);
+
+  return null;
+}
+
+// ── Multi-Metric Demographic Bubble Layer ──────────────────────────────────
+
+function DemographicBubbleLayers({ demographics, metrics, active }) {
+  if (!active || !demographics.length || !metrics.length) return null;
+
+  // Precompute min/max for each metric
+  const metricStats = {};
+  metrics.forEach((m) => {
+    const vals = demographics.map((d) => d[m]).filter(Boolean);
+    metricStats[m] = { min: Math.min(...vals), max: Math.max(...vals) };
+  });
+
+  function getColor(metric, val) {
+    const { min: minVal, max: maxVal } = metricStats[metric];
     const pct = maxVal === minVal ? 0.5 : (val - minVal) / (maxVal - minVal);
     const scheme = DEMO_COLORS[metric] || DEMO_COLORS.population_density;
-    const lr = parseInt(scheme.low.slice(1, 3), 16);
-    const lg = parseInt(scheme.low.slice(3, 5), 16);
-    const lb = parseInt(scheme.low.slice(5, 7), 16);
-    const hr = parseInt(scheme.high.slice(1, 3), 16);
-    const hg = parseInt(scheme.high.slice(3, 5), 16);
-    const hb = parseInt(scheme.high.slice(5, 7), 16);
-    const r = Math.round(lr + pct * (hr - lr));
-    const g = Math.round(lg + pct * (hg - lg));
-    const b = Math.round(lb + pct * (hb - lb));
-    return `rgb(${r},${g},${b})`;
+    const lr = parseInt(scheme.low.slice(1, 3), 16), lg = parseInt(scheme.low.slice(3, 5), 16), lb = parseInt(scheme.low.slice(5, 7), 16);
+    const hr = parseInt(scheme.high.slice(1, 3), 16), hg = parseInt(scheme.high.slice(3, 5), 16), hb = parseInt(scheme.high.slice(5, 7), 16);
+    return `rgb(${Math.round(lr + pct * (hr - lr))},${Math.round(lg + pct * (hg - lg))},${Math.round(lb + pct * (hb - lb))})`;
   }
 
-  function fmtVal(d) {
-    if (metric === "population_density") return `${(d[metric] / 1000).toFixed(0)}K/km2`;
-    if (metric === "avg_household_income") return `INR ${(d[metric] / 100000).toFixed(1)}L/yr`;
-    if (metric === "education_index") return `${(d[metric] * 100).toFixed(0)}%`;
-    if (metric === "school_age_pct") return `${d[metric]}%`;
-    if (metric === "literacy_rate") return `${d[metric]}%`;
-    if (metric === "ward_population") return `${(d[metric] / 1000).toFixed(0)}K`;
-    if (metric === "sex_ratio") return `${d[metric]}`;
-    if (metric === "residential_growth_score") return d.residential_growth || `${d[metric]}`;
+  function fmtVal(d, metric) {
+    const v = d[metric];
+    if (v == null) return "N/A";
+    if (metric === "population_density") return `${(v / 1000).toFixed(0)}K/km2`;
+    if (metric === "avg_household_income") return `INR ${(v / 100000).toFixed(1)}L/yr`;
+    if (metric === "education_index") return `${(v * 100).toFixed(0)}%`;
+    if (metric.includes("pct") || metric === "literacy_rate") return `${v}%`;
+    if (metric.includes("population") || metric === "ward_population") return `${(v / 1000).toFixed(0)}K`;
+    if (metric === "sex_ratio") return `${v}`;
     if (metric === "it_corridor_score") return d.it_corridor ? "Yes" : "No";
-    if (metric === "schools_in_area") return `${d[metric]} schools`;
-    if (metric === "avg_fee_in_area") return d[metric] > 0 ? `INR ${(d[metric] / 100000).toFixed(1)}L` : "N/A";
-    if (metric === "underserved_score") return `${d[metric]}`;
-    if (metric === "census_2011_population") return `${(d[metric] / 1000).toFixed(0)}K (2011)`;
-    if (metric === "projected_2026_population") return `${(d[metric] / 1000).toFixed(0)}K (2026)`;
-    return d[metric];
+    if (metric === "residential_growth_score") return d.residential_growth || `${v}`;
+    if (metric === "schools_in_area") return `${v} schools`;
+    if (metric === "avg_fee_in_area") return v > 0 ? `INR ${(v / 100000).toFixed(1)}L` : "N/A";
+    return `${v}`;
   }
 
-  const metricLabels = {
-    population_density: "Pop. Density",
-    avg_household_income: "Avg Income",
-    education_index: "Education Index",
-    school_age_pct: "School-Age Pop.",
-    literacy_rate: "Literacy Rate",
-    ward_population: "Ward Population",
-    sex_ratio: "Sex Ratio",
-    residential_growth_score: "Residential Growth",
-    it_corridor_score: "IT Corridor",
-    schools_in_area: "Schools in Area",
-    avg_fee_in_area: "Avg Fee in Area",
-    underserved_score: "Under-served Score",
-    census_2011_population: "Census 2011 Pop.",
-    projected_2026_population: "Projected 2026 Pop.",
-  };
+  const fillOpacity = Math.max(0.2, 0.45 / metrics.length);
+  const isSingle = metrics.length === 1;
 
   return (
     <>
-      {demographics.map((d, i) => (
-        <CircleMarker
-          key={i}
-          center={[d.lat, d.lng]}
-          radius={metric === "population_density" ? Math.max(12, (d[metric] / maxVal) * 30) : 18}
-          pathOptions={{
-            color: getColor(d[metric]),
-            fillColor: getColor(d[metric]),
-            fillOpacity: 0.45,
-            weight: 2,
-          }}
-        >
-          <Popup>
-            <div className="popup-name">{d.area}</div>
-            <div className="popup-meta">{d.zone}</div>
-            <div className="popup-meta" style={{ marginTop: 4 }}>
-              {metricLabels[metric]}: <strong>{fmtVal(d)}</strong>
-            </div>
-            <div className="popup-meta">Growth: {d.residential_growth}</div>
-            {d.it_corridor && <div className="popup-meta" style={{ color: "#2563EB", fontWeight: 600 }}>IT Corridor</div>}
-            {d.ward_population && metric !== "ward_population" && (
-              <div className="popup-meta">Population: {(d.ward_population / 1000).toFixed(0)}K</div>
-            )}
-          </Popup>
-        </CircleMarker>
-      ))}
+      {demographics.map((d, di) =>
+        metrics.map((metric, mi) => {
+          const val = d[metric];
+          if (!val) return null;
+          const { max: maxVal } = metricStats[metric];
+          // Offset slightly for overlapping bubbles
+          const offset = isSingle ? 0 : (mi - (metrics.length - 1) / 2) * 0.003;
+          const radius = isSingle
+            ? (metric === "population_density" ? Math.max(12, (val / maxVal) * 30) : 18)
+            : Math.max(10, 14 - metrics.length);
+          return (
+            <CircleMarker
+              key={`${di}-${metric}`}
+              center={[d.lat + offset, d.lng + offset]}
+              radius={radius}
+              pathOptions={{
+                color: getColor(metric, val),
+                fillColor: getColor(metric, val),
+                fillOpacity,
+                weight: isSingle ? 2 : 1.5,
+              }}
+            >
+              <Popup>
+                <div className="popup-name">{d.area}</div>
+                <div className="popup-meta">{d.zone}</div>
+                {metrics.map((m) => (
+                  <div key={m} className="popup-meta" style={{ marginTop: 2 }}>
+                    <span style={{ color: DEMO_COLORS[m]?.high || "#333", fontWeight: 600 }}>
+                      {METRIC_LABELS[m]}:
+                    </span>{" "}
+                    {fmtVal(d, m)}
+                  </div>
+                ))}
+                <div className="popup-meta" style={{ marginTop: 4 }}>Growth: {d.residential_growth}</div>
+                {d.it_corridor && <div className="popup-meta" style={{ color: "#2563EB", fontWeight: 600 }}>IT Corridor</div>}
+              </Popup>
+            </CircleMarker>
+          );
+        })
+      )}
     </>
   );
 }
+
+// ── Main MapView ───────────────────────────────────────────────────────────
 
 export default function MapView({
   schools, sites, loading,
   onSelectSchool, onSelectSite, selectedSchool,
   showHeatmap, pinMode, droppedPin, radiusKm, onPinDrop,
-  onBoundsChange, demographics, showDemographics, demographicMetric,
+  onBoundsChange, demographics, showDemographics, demographicMetrics,
   demoDisplayMode, flyTarget,
 }) {
   const chennaiCenter = [13.0827, 80.2707];
@@ -298,16 +352,12 @@ export default function MapView({
   return (
     <div className={`map-container${pinMode ? " pin-mode" : ""}`}>
       {pinMode && (
-        <div className="pin-mode-hint">
-          Click anywhere on the map to drop a pin
-        </div>
+        <div className="pin-mode-hint">Click anywhere on the map to drop a pin</div>
       )}
 
       <MapContainer center={chennaiCenter} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={true}>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        />
+        {/* Base map is handled by BaseMapControl - no static TileLayer needed */}
+        <BaseMapControl />
         <BoundsUpdater schools={schools} />
         <FlyToHandler flyTarget={flyTarget} />
         <ViewportTracker onBoundsChange={onBoundsChange} />
@@ -315,12 +365,12 @@ export default function MapView({
         <MapClickHandler pinMode={pinMode} onPinDrop={onPinDrop} />
         <LocationSearch />
 
-        {/* Demographic overlays - switch between bubbles and heatmap */}
+        {/* Demographic overlays - multi-metric support */}
         {showDemographics && demoDisplayMode === "heatmap" && (
-          <DemographicHeatmapLayer demographics={demographics} metric={demographicMetric} active={true} />
+          <DemographicHeatmapLayers demographics={demographics} metrics={demographicMetrics} active={true} />
         )}
         {showDemographics && demoDisplayMode === "bubbles" && (
-          <DemographicLayer demographics={demographics} metric={demographicMetric} active={true} />
+          <DemographicBubbleLayers demographics={demographics} metrics={demographicMetrics} active={true} />
         )}
 
         {schools.map((school) => (
@@ -330,11 +380,8 @@ export default function MapView({
             icon={createSchoolIcon(school.board, selectedSchool?.id === school.id)}
             eventHandlers={{
               click: (e) => {
-                if (pinMode) {
-                  onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
-                } else {
-                  onSelectSchool(school);
-                }
+                if (pinMode) onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+                else onSelectSchool(school);
               },
             }}
           >
@@ -356,11 +403,8 @@ export default function MapView({
             icon={createSiteIcon()}
             eventHandlers={{
               click: (e) => {
-                if (pinMode) {
-                  onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
-                } else {
-                  onSelectSite(site);
-                }
+                if (pinMode) onPinDrop({ lat: e.latlng.lat, lng: e.latlng.lng });
+                else onSelectSite(site);
               },
             }}
           >

@@ -37,6 +37,7 @@ export default function App() {
   const [demographics, setDemographics] = useState([]);
   const [showDemographics, setShowDemographics] = useState(false);
   const [demographicMetric, setDemographicMetric] = useState("population_density");
+  const [demographicMetrics, setDemographicMetrics] = useState(["population_density"]);
   const [demoDisplayMode, setDemoDisplayMode] = useState("bubbles");
 
   const [propertyPrices, setPropertyPrices] = useState([]);
@@ -418,7 +419,7 @@ export default function App() {
           schoolCount={viewportSchools.length} totalCount={schools.length}
           mobileOpen={mobileSidebarOpen}
           showDemographics={showDemographics} setShowDemographics={setShowDemographics}
-          demographicMetric={demographicMetric} setDemographicMetric={setDemographicMetric}
+          demographicMetrics={demographicMetrics} setDemographicMetrics={setDemographicMetrics}
           demoDisplayMode={demoDisplayMode} setDemoDisplayMode={setDemoDisplayMode}
         />
 
@@ -439,7 +440,7 @@ export default function App() {
               onBoundsChange={handleBoundsChange}
               demographics={demographics}
               showDemographics={showDemographics}
-              demographicMetric={demographicMetric}
+              demographicMetrics={demographicMetrics}
               demoDisplayMode={demoDisplayMode}
               flyTarget={flyTarget}
             />
