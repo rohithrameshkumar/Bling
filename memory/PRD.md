@@ -14,12 +14,13 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - **Backend**: FastAPI, Motor/MongoDB, pandas + openpyxl (Excel export)
 - **Database**: MongoDB (school_data seeded on startup)
 
-## Implemented Features (2026-03-05) — UPDATED
+## Implemented Features
 
 ### Core Map
 - 300 schools plotted on OpenStreetMap (Chennai-focused auto-zoom)
 - Color-coded markers: CBSE (orange), IB (purple), IGCSE (blue), ICSE (green), dual-board variants
 - Popup on hover/click with school name, area, fee range, board
+- **ALL 300 coordinates are UNIQUE and distributed across actual neighborhoods** (Fixed 2026-03-06)
 
 ### Filters (Left Sidebar)
 - Board Type: CBSE, IB, IGCSE, ICSE, CBSE+IB, CBSE+IGCSE
@@ -32,62 +33,33 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - Total schools visible, avg annual fee, highest density zone
 - Board breakdown counts, new site opportunities count
 
-### School Density Heatmap (NEW)
+### School Density Heatmap
 - Toggle button in header: "Heatmap / Hide Heatmap"
 - Uses leaflet.heat library to render density gradient
-- Gradient: Blue (low) → Orange (medium) → Red (high)
 - Respects current filtered school set
 
-### Drop-a-Pin Radius Competitor Analysis (NEW)
-- "Drop a Pin" button in header activates crosshair mode
-- Click anywhere on map (including on school/site markers) to drop a blue pin
-- Dashed blue radius circle visualises catchment
-- Radius Analysis panel slides in from right:
-  - Radius slider: 1–15 km (live updates)
-  - School count + Premium CBSE count summary cards
-  - Board competition breakdown bar chart
-  - Schools list sorted by distance with name, board, fee, distance (km)
-  - Clickable — opens school detail panel
-- "Re-drop Pin" button appears after pin is placed
+### Drop-a-Pin Radius Competitor Analysis
+- "Drop a Pin" button activates crosshair mode
+- Click anywhere to drop a pin with radius circle
+- Radius Analysis panel with slider (1–15 km), competition breakdown, school list sorted by distance
 
-### Revenue Projection Calculator (NEW)
-- Embedded in site detail panel (expandable accordion +/−)
-- 4 adjustable sliders: Year 1 Enrollment, Annual Fee (₹L), Enrollment Growth %/yr, Fee Escalation %/yr
-- 5-year projection table: Year, Enrollment, Fee, Revenue, Op.Cost, EBITDA
-- Colour-coded bar chart showing Revenue vs EBITDA
-- Summary cards: 5-year Total Revenue, Avg EBITDA Margin
-- Operating costs estimated at 62% of revenue
+### Revenue Projection Calculator
+- Embedded in site detail panel (expandable accordion)
+- 4 adjustable sliders: Year 1 Enrollment, Annual Fee, Growth %, Fee Escalation %
+- 5-year projection table with Revenue, Cost, EBITDA
 
 ### School Detail Panel (slide-in)
-- School name, board, zone, address
-- Fee highlight with tier badge (2026 prices)
-- Student strength, management, highlights
-- Google Maps link
+- School name, board, zone, address, fee highlight, tier badge
+- Student strength, management, highlights, Google Maps link
 
-### New School Site Analysis (7 sites marked as red ★)
-- Siruseri–Navallur (Score: 9.5) — highest opportunity
-- Sholinganallur–Perumbakkam (Score: 9.2)
-- Perungalathur (Score: 8.7)
-- Iyyappanthangal–Porur (Score: 8.3)
-- Mambakkam–Selaiyur (Score: 8.0)
-- Poonamallee–Thiruverkadu (Score: 7.8)
-- Madhavaram–Manali (Score: 7.5)
+### New School Site Analysis (7 sites marked as red stars)
+- Siruseri–Navallur (9.5), Sholinganallur–Perumbakkam (9.2), Perungalathur (8.7), etc.
 
 ### Table View
-- Sortable columns: Name, Area, Board, Zone, Fee, Tier, Students, Management
-- Pagination (30/page)
-- Click to open detail panel + jump to map
+- Sortable columns, pagination (30/page), click to open detail
 
 ### Excel Download
-- Backend endpoint `/api/schools/download`
-- All filters applied to download
-- Formatted xlsx with column widths
-
-## School Database
-- 300 schools: 254 CBSE, 23 ICSE, 10 IB, 6 IGCSE, 4 CBSE+IGCSE, 3 CBSE+IB
-- Fees updated to 2026 levels
-- Zones: North, Central, South (OMR), South (SW), West, East (Coastal)
-- Google Maps links for every school
+- Backend endpoint `/api/schools/download` with all filters applied
 
 ## API Endpoints
 - `GET /api/schools` — filtered school list
@@ -96,20 +68,24 @@ Build an interactive web app to map top 300 schools in Chennai (all boards excep
 - `GET /api/sites` — 7 potential new school sites
 - `GET /api/schools/meta` — distinct boards/zones/tiers
 
+## Bug Fixes
+- **2026-03-06**: Fixed all 300 school coordinates — eliminated duplicate coordinates (was 131 unique, now 300 unique). Schools correctly distributed across Chennai neighborhoods using area-level geocoding with spiral offsets.
+
 ## P0/P1/P2 Backlog
 
-### P0 (done) ✓
+### P0 (done)
 - [x] 300 schools on OpenStreetMap
 - [x] Board/fee/zone/search filters
 - [x] 7 potential site markers with analysis
 - [x] Excel download
 - [x] School detail panel
 - [x] Stats bar
+- [x] Heatmap layer
+- [x] Radius analysis with drop-a-pin
+- [x] Revenue projection calculator
+- [x] **Fix duplicate/incorrect school coordinates**
 
-### P1 (next phase)
-- [ ] Heatmap layer showing school density
-- [ ] Radius filter (e.g. schools within 5km of a pin)
-- [ ] Add user's own site pin + competitor density analysis
+### P1
 - [ ] Fee trend chart (2020-2026)
 - [ ] Share/embed map link
 
