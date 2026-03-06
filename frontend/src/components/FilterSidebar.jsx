@@ -32,6 +32,7 @@ function boardClass(b) {
 export default function FilterSidebar({
   meta, filters, setFilters, schoolCount, totalCount, mobileOpen,
   showDemographics, setShowDemographics, demographicMetric, setDemographicMetric,
+  demoDisplayMode, setDemoDisplayMode,
 }) {
   const toggle = (key, val) => {
     setFilters((prev) => {
@@ -126,7 +127,7 @@ export default function FilterSidebar({
         </button>
       )}
 
-      {/* ── Demographics Overlay ──────────────────────────────────── */}
+      {/* Demographics Overlay */}
       <div className="sidebar-section">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div className="sidebar-title">Demographics Overlay</div>
@@ -141,59 +142,81 @@ export default function FilterSidebar({
         </div>
 
         {showDemographics && (
-          <div className="demo-metric-list" data-testid="demo-metric-list">
-            <div className="demo-group-label">Census Data</div>
-            {DEMO_METRICS.filter((m) => m.group === "census").map((m) => (
-              <label
-                key={m.key}
-                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
-                data-testid={`demo-metric-${m.key}`}
+          <>
+            {/* Display Mode Toggle */}
+            <div className="demo-display-toggle" data-testid="demo-display-toggle">
+              <button
+                className={demoDisplayMode === "bubbles" ? "active" : ""}
+                onClick={() => setDemoDisplayMode("bubbles")}
+                data-testid="demo-mode-bubbles"
               >
-                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
-                <span className="demo-metric-radio" />
-                <span className="demo-metric-label">{m.label}</span>
-              </label>
-            ))}
-            <div className="demo-group-label">Socio-Economic</div>
-            {DEMO_METRICS.filter((m) => m.group === "socio").map((m) => (
-              <label
-                key={m.key}
-                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
-                data-testid={`demo-metric-${m.key}`}
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/></svg>
+                Bubbles
+              </button>
+              <button
+                className={demoDisplayMode === "heatmap" ? "active" : ""}
+                onClick={() => setDemoDisplayMode("heatmap")}
+                data-testid="demo-mode-heatmap"
               >
-                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
-                <span className="demo-metric-radio" />
-                <span className="demo-metric-label">{m.label}</span>
-              </label>
-            ))}
-            <div className="demo-group-label">Market Analysis</div>
-            {DEMO_METRICS.filter((m) => m.group === "market").map((m) => (
-              <label
-                key={m.key}
-                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
-                data-testid={`demo-metric-${m.key}`}
-              >
-                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
-                <span className="demo-metric-radio" />
-                <span className="demo-metric-label">{m.label}</span>
-              </label>
-            ))}
-            <div className="demo-group-label">School Metrics</div>
-            {DEMO_METRICS.filter((m) => m.group === "school").map((m) => (
-              <label
-                key={m.key}
-                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
-                data-testid={`demo-metric-${m.key}`}
-              >
-                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
-                <span className="demo-metric-radio" />
-                <span className="demo-metric-label">{m.label}</span>
-              </label>
-            ))}
-            <div style={{ fontSize: 9, color: "#9CA3AF", marginTop: 6, lineHeight: 1.4 }}>
-              Source: Census India 2011 + Chennai Master Plan 2026 projections. 62 areas, 155 wards.
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                Heatmap
+              </button>
             </div>
-          </div>
+
+            <div className="demo-metric-list" data-testid="demo-metric-list">
+              <div className="demo-group-label">Census Data</div>
+              {DEMO_METRICS.filter((m) => m.group === "census").map((m) => (
+                <label
+                  key={m.key}
+                  className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                  data-testid={`demo-metric-${m.key}`}
+                >
+                  <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                  <span className="demo-metric-radio" />
+                  <span className="demo-metric-label">{m.label}</span>
+                </label>
+              ))}
+              <div className="demo-group-label">Socio-Economic</div>
+              {DEMO_METRICS.filter((m) => m.group === "socio").map((m) => (
+                <label
+                  key={m.key}
+                  className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                  data-testid={`demo-metric-${m.key}`}
+                >
+                  <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                  <span className="demo-metric-radio" />
+                  <span className="demo-metric-label">{m.label}</span>
+                </label>
+              ))}
+              <div className="demo-group-label">Market Analysis</div>
+              {DEMO_METRICS.filter((m) => m.group === "market").map((m) => (
+                <label
+                  key={m.key}
+                  className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                  data-testid={`demo-metric-${m.key}`}
+                >
+                  <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                  <span className="demo-metric-radio" />
+                  <span className="demo-metric-label">{m.label}</span>
+                </label>
+              ))}
+              <div className="demo-group-label">School Metrics</div>
+              {DEMO_METRICS.filter((m) => m.group === "school").map((m) => (
+                <label
+                  key={m.key}
+                  className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                  data-testid={`demo-metric-${m.key}`}
+                >
+                  <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                  <span className="demo-metric-radio" />
+                  <span className="demo-metric-label">{m.label}</span>
+                </label>
+              ))}
+              <div style={{ fontSize: 9, color: "#9CA3AF", marginTop: 6, lineHeight: 1.4 }}>
+                Source: Census India 2011 + Chennai Master Plan 2026 projections. 62 areas, 155 wards.
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -219,7 +242,7 @@ export default function FilterSidebar({
               width: 16, height: 16, background: "#EF4444", borderRadius: 3,
               display: "flex", alignItems: "center", justifyContent: "center",
               color: "white", fontSize: 9, fontWeight: 700,
-            }}>★</div>
+            }}>&#9733;</div>
             <span style={{ fontWeight: 600, color: "#EF4444" }}>New School Site</span>
           </div>
         </div>
@@ -230,11 +253,11 @@ export default function FilterSidebar({
         <div className="sidebar-title">Fee Guide (Annual)</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
           {[
-            { tier: "Ultra Premium", range: "> ₹2,00,000" },
-            { tier: "Premium", range: "₹75,000 – ₹2,00,000" },
-            { tier: "Upper Mid", range: "₹42,000 – ₹75,000" },
-            { tier: "Mid-Range", range: "₹25,000 – ₹42,000" },
-            { tier: "Budget (Govt)", range: "< ₹25,000" },
+            { tier: "Ultra Premium", range: "> INR 2,00,000" },
+            { tier: "Premium", range: "INR 75,000 - 2,00,000" },
+            { tier: "Upper Mid", range: "INR 42,000 - 75,000" },
+            { tier: "Mid-Range", range: "INR 25,000 - 42,000" },
+            { tier: "Budget (Govt)", range: "< INR 25,000" },
           ].map(({ tier, range }) => (
             <div key={tier} style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
               <span style={{ color: "#374151", fontWeight: 500 }}>{tier}</span>

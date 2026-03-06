@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker, useMap, u
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.heat";
+import LocationSearch from "./LocationSearch";
 
 const BOARD_COLORS = {
   CBSE: "#F97316",
@@ -50,7 +51,7 @@ function createSchoolIcon(board, isSelected) {
 
 function createSiteIcon() {
   return L.divIcon({
-    html: `<div class="site-marker" title="Potential Site">★</div>`,
+    html: `<div class="site-marker" title="Potential Site">&#9733;</div>`,
     className: "",
     iconSize: [34, 34],
     iconAnchor: [17, 17],
@@ -71,10 +72,9 @@ function formatFee(min, max) {
   if (!min && !max) return "N/A";
   const fmt = (v) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(0)}K` : `₹${v}`);
   if (!max) return fmt(min);
-  return `${fmt(min)} – ${fmt(max)}`;
+  return `${fmt(min)} - ${fmt(max)}`;
 }
 
-// Auto-fit to Chennai bounds on first load
 function BoundsUpdater({ schools }) {
   const map = useMap();
   const initialized = useRef(false);
@@ -93,7 +93,6 @@ function BoundsUpdater({ schools }) {
   return null;
 }
 
-// Report viewport bounds on map move/zoom
 function ViewportTracker({ onBoundsChange }) {
   const map = useMap();
   useEffect(() => {
@@ -106,7 +105,7 @@ function ViewportTracker({ onBoundsChange }) {
         west: b.getWest(),
       });
     };
-    handler(); // initial
+    handler();
     map.on("moveend", handler);
     map.on("zoomend", handler);
     return () => { map.off("moveend", handler); map.off("zoomend", handler); };
@@ -114,7 +113,6 @@ function ViewportTracker({ onBoundsChange }) {
   return null;
 }
 
-// Density heatmap layer
 function HeatmapLayer({ schools, active }) {
   const map = useMap();
   useEffect(() => {
@@ -132,7 +130,35 @@ function HeatmapLayer({ schools, active }) {
   return null;
 }
 
-// Handle map cursor in pin mode + click to drop pin
+// Demographic heatmap using leaflet.heat with metric-weighted data
+function DemographicHeatmapLayer({ demographics, metric, active }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!active || !demographics.length) return;
+    const values = demographics.map((d) => d[metric] || 0).filter(Boolean);
+    const maxVal = Math.max(...values);
+    if (maxVal === 0) return;
+
+    const pts = demographics
+      .filter((d) => d[metric])
+      .map((d) => [d.lat, d.lng, (d[metric] / maxVal) * 0.8 + 0.1]);
+
+    const scheme = DEMO_COLORS[metric] || DEMO_COLORS.population_density;
+    const heat = L.heatLayer(pts, {
+      radius: 40, blur: 30, maxZoom: 14, minOpacity: 0.3,
+      gradient: {
+        0.0: scheme.low,
+        0.3: scheme.low,
+        0.6: scheme.high + "AA",
+        1.0: scheme.high,
+      },
+    });
+    heat.addTo(map);
+    return () => { map.removeLayer(heat); };
+  }, [demographics, metric, active, map]);
+  return null;
+}
+
 function MapClickHandler({ pinMode, onPinDrop }) {
   const map = useMap();
   useEffect(() => {
@@ -151,7 +177,6 @@ function MapClickHandler({ pinMode, onPinDrop }) {
   return null;
 }
 
-// Demographic overlay - colored circles for each area
 function DemographicLayer({ demographics, metric, active }) {
   if (!active || !demographics.length) return null;
 
@@ -175,8 +200,8 @@ function DemographicLayer({ demographics, metric, active }) {
   }
 
   function fmtVal(d) {
-    if (metric === "population_density") return `${(d[metric] / 1000).toFixed(0)}K/km²`;
-    if (metric === "avg_household_income") return `₹${(d[metric] / 100000).toFixed(1)}L/yr`;
+    if (metric === "population_density") return `${(d[metric] / 1000).toFixed(0)}K/km2`;
+    if (metric === "avg_household_income") return `INR ${(d[metric] / 100000).toFixed(1)}L/yr`;
     if (metric === "education_index") return `${(d[metric] * 100).toFixed(0)}%`;
     if (metric === "school_age_pct") return `${d[metric]}%`;
     if (metric === "literacy_rate") return `${d[metric]}%`;
@@ -185,7 +210,7 @@ function DemographicLayer({ demographics, metric, active }) {
     if (metric === "residential_growth_score") return d.residential_growth || `${d[metric]}`;
     if (metric === "it_corridor_score") return d.it_corridor ? "Yes" : "No";
     if (metric === "schools_in_area") return `${d[metric]} schools`;
-    if (metric === "avg_fee_in_area") return d[metric] > 0 ? `₹${(d[metric] / 100000).toFixed(1)}L` : "N/A";
+    if (metric === "avg_fee_in_area") return d[metric] > 0 ? `INR ${(d[metric] / 100000).toFixed(1)}L` : "N/A";
     if (metric === "underserved_score") return `${d[metric]}`;
     if (metric === "census_2011_population") return `${(d[metric] / 1000).toFixed(0)}K (2011)`;
     if (metric === "projected_2026_population") return `${(d[metric] / 1000).toFixed(0)}K (2026)`;
@@ -227,7 +252,7 @@ function DemographicLayer({ demographics, metric, active }) {
             <div className="popup-name">{d.area}</div>
             <div className="popup-meta">{d.zone}</div>
             <div className="popup-meta" style={{ marginTop: 4 }}>
-              {metricLabels[metric]}: {fmtVal(d)}
+              {metricLabels[metric]}: <strong>{fmtVal(d)}</strong>
             </div>
             <div className="popup-meta">Growth: {d.residential_growth}</div>
             {d.it_corridor && <div className="popup-meta" style={{ color: "#2563EB", fontWeight: 600 }}>IT Corridor</div>}
@@ -246,14 +271,15 @@ export default function MapView({
   onSelectSchool, onSelectSite, selectedSchool,
   showHeatmap, pinMode, droppedPin, radiusKm, onPinDrop,
   onBoundsChange, demographics, showDemographics, demographicMetric,
+  demoDisplayMode,
 }) {
   const chennaiCenter = [13.0827, 80.2707];
 
   if (loading && schools.length === 0) {
     return (
-      <div className="map-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#F8F9FA" }}>
+      <div className="map-container" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#F0F2F5" }}>
         <div style={{ textAlign: "center", color: "#6B7280" }}>
-          <div style={{ fontSize: 32, marginBottom: 8 }}>Loading map data...</div>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>Loading map data...</div>
         </div>
       </div>
     );
@@ -269,14 +295,22 @@ export default function MapView({
 
       <MapContainer center={chennaiCenter} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={true}>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
         />
         <BoundsUpdater schools={schools} />
         <ViewportTracker onBoundsChange={onBoundsChange} />
         <HeatmapLayer schools={schools} active={showHeatmap} />
         <MapClickHandler pinMode={pinMode} onPinDrop={onPinDrop} />
-        <DemographicLayer demographics={demographics} metric={demographicMetric} active={showDemographics} />
+        <LocationSearch />
+
+        {/* Demographic overlays - switch between bubbles and heatmap */}
+        {showDemographics && demoDisplayMode === "heatmap" && (
+          <DemographicHeatmapLayer demographics={demographics} metric={demographicMetric} active={true} />
+        )}
+        {showDemographics && demoDisplayMode === "bubbles" && (
+          <DemographicLayer demographics={demographics} metric={demographicMetric} active={true} />
+        )}
 
         {schools.map((school) => (
           <Marker
@@ -320,7 +354,7 @@ export default function MapView({
             }}
           >
             <Popup>
-              <div className="popup-name" style={{ color: "#EF4444" }}>★ {site.name}</div>
+              <div className="popup-name" style={{ color: "#EF4444" }}>&#9733; {site.name}</div>
               <div className="popup-meta">{site.area}</div>
               <div className="popup-meta" style={{ marginTop: 4 }}>
                 Opportunity Score: <strong>{site.opportunity_score}/10</strong>

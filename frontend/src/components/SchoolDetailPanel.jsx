@@ -33,7 +33,7 @@ function Row({ label, value }) {
   );
 }
 
-export default function SchoolDetailPanel({ school, onClose, type, onEdit }) {
+export default function SchoolDetailPanel({ school, onClose, type, onEdit, propertyPrices }) {
   const isSchool = type === "school";
   const boardColor = isSchool ? (BOARD_COLORS[school.board] || "#6B7280") : "#EF4444";
   const [showFinancial, setShowFinancial] = useState(false);

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import L from "leaflet";
 import FinancialFeasibility from "./FinancialFeasibility";
 
@@ -12,13 +12,29 @@ function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 function fmtFee(min, max) {
-  const f = (v) => v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(0)}K` : `₹${v}`;
+  const f = (v) => v >= 100000 ? `INR ${(v / 100000).toFixed(1)}L` : v >= 1000 ? `INR ${(v / 1000).toFixed(0)}K` : `INR ${v}`;
   if (!min && !max) return "N/A";
-  return `${f(min)}–${f(max)}`;
+  return `${f(min)}-${f(max)}`;
 }
 
-export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClose, onSelectSchool }) {
+export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, propertyPrices, onClose, onSelectSchool }) {
   const [showFinancial, setShowFinancial] = useState(false);
+
+  // Find nearest property price data (must be called before early return)
+  const nearestPrice = useMemo(() => {
+    if (!pin || !propertyPrices || !propertyPrices.length) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of propertyPrices) {
+      const dist = haversineKm(pin.lat, pin.lng, p.lat, p.lng);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { ...p, distKm: dist };
+      }
+    }
+    return best && best.distKm < 5 ? best : null;
+  }, [pin, propertyPrices]);
+
   if (!pin) return null;
 
   const nearby = schools
@@ -37,7 +53,6 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
 
   return (
     <div className="detail-panel" data-testid="radius-panel" style={{ zIndex: 500 }}>
-      {/* Header */}
       <div className="detail-header">
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -55,7 +70,7 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
             </div>
           </div>
         </div>
-        <button className="detail-close" onClick={onClose} data-testid="radius-close-btn">×</button>
+        <button className="detail-close" onClick={onClose} data-testid="radius-close-btn">x</button>
       </div>
 
       <div className="detail-body">
@@ -86,6 +101,38 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
             <div style={{ fontSize: 11, color: "#6B7280" }}>Premium CBSE</div>
           </div>
         </div>
+
+        {/* Property Price Card */}
+        {nearestPrice && (
+          <div className="detail-section" data-testid="property-price-card">
+            <div className="detail-section-title">Property Prices (Nearby)</div>
+            <div style={{ background: "#FFFBEB", borderRadius: 8, padding: 10, border: "1.5px solid #FDE68A" }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#92400E", marginBottom: 6 }}>
+                {nearestPrice.area}
+                <span style={{ fontSize: 10, fontWeight: 500, color: "#B45309", marginLeft: 6 }}>
+                  {nearestPrice.distKm.toFixed(1)} km away
+                </span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, fontSize: 11 }}>
+                <span style={{ color: "#6B7280" }}>Residential</span>
+                <span style={{ color: "#111827", fontWeight: 600, textAlign: "right" }}>INR {nearestPrice.residential_sqft.toLocaleString()}/sqft</span>
+                <span style={{ color: "#6B7280" }}>Commercial Rent</span>
+                <span style={{ color: "#111827", fontWeight: 600, textAlign: "right" }}>INR {nearestPrice.commercial_rent_sqft}/sqft/mo</span>
+                <span style={{ color: "#6B7280" }}>Land Price</span>
+                <span style={{ color: "#111827", fontWeight: 600, textAlign: "right" }}>INR {nearestPrice.land_sqft.toLocaleString()}/sqft</span>
+                <span style={{ color: "#6B7280" }}>YoY Growth</span>
+                <span style={{ color: nearestPrice.yoy_pct >= 8 ? "#16A34A" : "#F97316", fontWeight: 600, textAlign: "right" }}>
+                  +{nearestPrice.yoy_pct}%
+                </span>
+                <span style={{ color: "#6B7280" }}>Micro Market</span>
+                <span style={{ color: "#111827", fontWeight: 600, textAlign: "right" }}>{nearestPrice.micro_market}</span>
+              </div>
+              <div style={{ fontSize: 9, color: "#B45309", marginTop: 6 }}>
+                Source: Curated market research (2026 estimates)
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Board Breakdown */}
         {Object.keys(boardBreakdown).length > 0 && (
@@ -149,7 +196,7 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
                       {s.name}
                     </div>
                     <div style={{ fontSize: 11, color: "#9CA3AF" }}>
-                      {s.board} · {fmtFee(s.annual_fee_min, s.annual_fee_max)}
+                      {s.board} - {fmtFee(s.annual_fee_min, s.annual_fee_max)}
                     </div>
                   </div>
                   <span style={{ fontSize: 11, fontWeight: 700, color: "#6B7280", flexShrink: 0 }}>
@@ -161,7 +208,7 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
           )}
         </div>
 
-        {/* Financial Feasibility for this pin */}
+        {/* Financial Feasibility */}
         <div className="detail-section">
           <div
             style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
@@ -171,10 +218,10 @@ export default function RadiusPanel({ pin, radiusKm, setRadiusKm, schools, onClo
               Financial Feasibility Assessment
             </div>
             <span style={{ fontSize: 16, color: "#2563EB", fontWeight: 700 }}>
-              {showFinancial ? "−" : "+"}
+              {showFinancial ? "-" : "+"}
             </span>
           </div>
-          {showFinancial && <FinancialFeasibility pin={pin} />}
+          {showFinancial && <FinancialFeasibility pin={pin} nearestPrice={nearestPrice} />}
         </div>
       </div>
     </div>

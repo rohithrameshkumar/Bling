@@ -119,8 +119,14 @@ const DEFAULTS = {
   transportPct: 40,
 };
 
-export default function FinancialFeasibility({ site, pin }) {
-  const [p, setP] = useState({ ...DEFAULTS });
+export default function FinancialFeasibility({ site, pin, nearestPrice }) {
+  const [p, setP] = useState(() => {
+    const defaults = { ...DEFAULTS };
+    if (nearestPrice) {
+      defaults.rentPerSft = nearestPrice.commercial_rent_sqft || defaults.rentPerSft;
+    }
+    return defaults;
+  });
   const [activeTab, setActiveTab] = useState("inputs");
 
   const set = (k, v) => setP((prev) => ({ ...prev, [k]: v }));
