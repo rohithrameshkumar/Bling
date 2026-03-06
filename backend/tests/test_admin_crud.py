@@ -176,13 +176,13 @@ class TestAdminDelete:
 class TestDemographics:
     """Test GET /api/demographics - Returns demographic data"""
     
-    def test_demographics_returns_41_areas(self):
-        """Demographics endpoint should return 41 Chennai areas (enriched in iteration 5)"""
+    def test_demographics_returns_62_areas(self):
+        """Demographics endpoint should return 62 Chennai areas (Census India 2011 data)"""
         r = requests.get(f"{BASE_URL}/api/demographics")
         assert r.status_code == 200
         data = r.json()
         assert isinstance(data, list)
-        assert len(data) == 41, f"Expected 41 demographic areas, got {len(data)}"
+        assert len(data) == 62, f"Expected 62 demographic areas, got {len(data)}"
     
     def test_demographics_has_required_fields(self):
         """Each demographic area should have required fields"""

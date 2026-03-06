@@ -27,6 +27,8 @@ const DEMO_COLORS = {
   schools_in_area: { low: "#FFF7ED", high: "#C2410C" },
   avg_fee_in_area: { low: "#F0FDF4", high: "#166534" },
   underserved_score: { low: "#FEF2F2", high: "#B91C1C" },
+  census_2011_population: { low: "#EDE9FE", high: "#5B21B6" },
+  projected_2026_population: { low: "#CFFAFE", high: "#155E75" },
 };
 
 function boardColor(board) {
@@ -185,6 +187,8 @@ function DemographicLayer({ demographics, metric, active }) {
     if (metric === "schools_in_area") return `${d[metric]} schools`;
     if (metric === "avg_fee_in_area") return d[metric] > 0 ? `₹${(d[metric] / 100000).toFixed(1)}L` : "N/A";
     if (metric === "underserved_score") return `${d[metric]}`;
+    if (metric === "census_2011_population") return `${(d[metric] / 1000).toFixed(0)}K (2011)`;
+    if (metric === "projected_2026_population") return `${(d[metric] / 1000).toFixed(0)}K (2026)`;
     return d[metric];
   }
 
@@ -201,6 +205,8 @@ function DemographicLayer({ demographics, metric, active }) {
     schools_in_area: "Schools in Area",
     avg_fee_in_area: "Avg Fee in Area",
     underserved_score: "Under-served Score",
+    census_2011_population: "Census 2011 Pop.",
+    projected_2026_population: "Projected 2026 Pop.",
   };
 
   return (

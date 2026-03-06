@@ -13,13 +13,13 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 class TestDemographicsAPI:
     """Test GET /api/demographics endpoint with all 12 metrics"""
 
-    def test_demographics_returns_41_areas(self):
-        """Verify demographics endpoint returns all 41 areas"""
+    def test_demographics_returns_62_areas(self):
+        """Verify demographics endpoint returns all 62 areas (Census 2011 data)"""
         response = requests.get(f"{BASE_URL}/api/demographics")
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)
-        assert len(data) == 41, f"Expected 41 areas, got {len(data)}"
+        assert len(data) == 62, f"Expected 62 areas from Census data, got {len(data)}"
 
     def test_demographics_has_original_6_fields(self):
         """Verify original 6 demographic fields are present"""

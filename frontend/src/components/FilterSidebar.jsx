@@ -5,18 +5,20 @@ const FEE_TIERS = ["Ultra Premium", "Premium", "Upper Mid", "Mid-Range", "Budget
 const ZONES = ["Central", "North", "South (OMR)", "South (SW)", "West", "East (Coastal)"];
 
 const DEMO_METRICS = [
-  { key: "population_density", label: "Population Density", icon: "density" },
-  { key: "avg_household_income", label: "Household Income", icon: "income" },
-  { key: "education_index", label: "Education Index", icon: "edu" },
-  { key: "school_age_pct", label: "School-Age Pop. %", icon: "child" },
-  { key: "literacy_rate", label: "Literacy Rate", icon: "book" },
-  { key: "ward_population", label: "Ward Population", icon: "people" },
-  { key: "sex_ratio", label: "Sex Ratio", icon: "ratio" },
-  { key: "residential_growth_score", label: "Residential Growth", icon: "growth" },
-  { key: "it_corridor_score", label: "IT Corridor", icon: "tech" },
-  { key: "schools_in_area", label: "Schools in Area", icon: "school" },
-  { key: "avg_fee_in_area", label: "Avg Fee in Area", icon: "fee" },
-  { key: "underserved_score", label: "Under-served Score", icon: "alert" },
+  { key: "population_density", label: "Population Density", group: "census" },
+  { key: "census_2011_population", label: "Census 2011 Population", group: "census" },
+  { key: "projected_2026_population", label: "Projected 2026 Population", group: "census" },
+  { key: "avg_household_income", label: "Household Income", group: "socio" },
+  { key: "education_index", label: "Education Index", group: "socio" },
+  { key: "school_age_pct", label: "School-Age Pop. %", group: "socio" },
+  { key: "literacy_rate", label: "Literacy Rate", group: "socio" },
+  { key: "sex_ratio", label: "Sex Ratio", group: "socio" },
+  { key: "ward_population", label: "Ward Population", group: "census" },
+  { key: "residential_growth_score", label: "Residential Growth", group: "market" },
+  { key: "it_corridor_score", label: "IT Corridor", group: "market" },
+  { key: "schools_in_area", label: "Schools in Area", group: "school" },
+  { key: "avg_fee_in_area", label: "Avg Fee in Area", group: "school" },
+  { key: "underserved_score", label: "Under-served Score", group: "school" },
 ];
 
 function boardClass(b) {
@@ -140,22 +142,57 @@ export default function FilterSidebar({
 
         {showDemographics && (
           <div className="demo-metric-list" data-testid="demo-metric-list">
-            {DEMO_METRICS.map((m) => (
+            <div className="demo-group-label">Census Data</div>
+            {DEMO_METRICS.filter((m) => m.group === "census").map((m) => (
               <label
                 key={m.key}
                 className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
                 data-testid={`demo-metric-${m.key}`}
               >
-                <input
-                  type="radio"
-                  name="demo-metric"
-                  checked={demographicMetric === m.key}
-                  onChange={() => setDemographicMetric(m.key)}
-                />
+                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
                 <span className="demo-metric-radio" />
                 <span className="demo-metric-label">{m.label}</span>
               </label>
             ))}
+            <div className="demo-group-label">Socio-Economic</div>
+            {DEMO_METRICS.filter((m) => m.group === "socio").map((m) => (
+              <label
+                key={m.key}
+                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                data-testid={`demo-metric-${m.key}`}
+              >
+                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                <span className="demo-metric-radio" />
+                <span className="demo-metric-label">{m.label}</span>
+              </label>
+            ))}
+            <div className="demo-group-label">Market Analysis</div>
+            {DEMO_METRICS.filter((m) => m.group === "market").map((m) => (
+              <label
+                key={m.key}
+                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                data-testid={`demo-metric-${m.key}`}
+              >
+                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                <span className="demo-metric-radio" />
+                <span className="demo-metric-label">{m.label}</span>
+              </label>
+            ))}
+            <div className="demo-group-label">School Metrics</div>
+            {DEMO_METRICS.filter((m) => m.group === "school").map((m) => (
+              <label
+                key={m.key}
+                className={`demo-metric-item${demographicMetric === m.key ? " active" : ""}`}
+                data-testid={`demo-metric-${m.key}`}
+              >
+                <input type="radio" name="demo-metric" checked={demographicMetric === m.key} onChange={() => setDemographicMetric(m.key)} />
+                <span className="demo-metric-radio" />
+                <span className="demo-metric-label">{m.label}</span>
+              </label>
+            ))}
+            <div style={{ fontSize: 9, color: "#9CA3AF", marginTop: 6, lineHeight: 1.4 }}>
+              Source: Census India 2011 + Chennai Master Plan 2026 projections. 62 areas, 155 wards.
+            </div>
           </div>
         )}
       </div>

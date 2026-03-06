@@ -12,12 +12,12 @@ BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 class TestDemographicsEnriched:
     """Test /api/demographics endpoint with enriched fields"""
     
-    def test_demographics_returns_41_areas(self):
-        """Demographics should return exactly 41 areas"""
+    def test_demographics_returns_62_areas(self):
+        """Demographics should return exactly 62 areas (Census India 2011 data)"""
         response = requests.get(f"{BASE_URL}/api/demographics")
         assert response.status_code == 200
         data = response.json()
-        assert len(data) == 41, f"Expected 41 areas, got {len(data)}"
+        assert len(data) == 62, f"Expected 62 areas, got {len(data)}"
     
     def test_demographics_has_new_fields(self):
         """Each area should have new enriched fields"""
