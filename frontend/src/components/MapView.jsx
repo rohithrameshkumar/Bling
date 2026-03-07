@@ -164,10 +164,8 @@ function MapClickHandler({ pinMode, onPinDrop }) {
 
 // ── Base Map Control ───────────────────────────────────────────────────────
 
-function BaseMapControl() {
+function BaseMapControl({ active, setActive }) {
   const map = useMap();
-  const [active, setActive] = useState("light");
-  const [expanded, setExpanded] = useState(false);
   const layerRef = useRef(null);
 
   useEffect(() => {
@@ -178,6 +176,12 @@ function BaseMapControl() {
     layerRef.current.bringToBack();
     return () => { if (layerRef.current) map.removeLayer(layerRef.current); };
   }, [active, map]);
+
+  return null; // UI is rendered outside MapContainer
+}
+
+function BasemapSelector({ active, setActive }) {
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <div
@@ -350,6 +354,7 @@ export default function MapView({
   demoDisplayMode, flyTarget,
 }) {
   const chennaiCenter = [13.0827, 80.2707];
+  const [basemapStyle, setBasemapStyle] = useState("light");
 
   if (loading && schools.length === 0) {
     return (
@@ -367,9 +372,12 @@ export default function MapView({
         <div className="pin-mode-hint">Click anywhere on the map to drop a pin</div>
       )}
 
+      {/* Basemap selector - rendered outside MapContainer for proper z-index */}
+      <BasemapSelector active={basemapStyle} setActive={setBasemapStyle} />
+
       <MapContainer center={chennaiCenter} zoom={11} style={{ width: "100%", height: "100%" }} zoomControl={true}>
-        {/* Base map is handled by BaseMapControl - no static TileLayer needed */}
-        <BaseMapControl />
+        {/* Base map is handled by BaseMapControl */}
+        <BaseMapControl active={basemapStyle} setActive={setBasemapStyle} />
         <BoundsUpdater schools={schools} />
         <FlyToHandler flyTarget={flyTarget} />
         <ViewportTracker onBoundsChange={onBoundsChange} />
