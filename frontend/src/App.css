@@ -619,6 +619,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 16px; border-top: 1px solid var(--border);
   background: var(--bg); flex-shrink: 0;
+  position: relative;
 }
 .footer-actions { display: flex; gap: 6px; }
 .btn-calculate {
@@ -637,10 +638,53 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
 .btn-save {
   padding: 6px 16px; font-size: 11px; font-weight: 700; border: none;
   border-radius: var(--radius-sm); cursor: pointer;
-  background: var(--accent-site); color: white; transition: background .15s;
+  background: var(--accent-site); color: white; transition: all .2s;
 }
 .btn-save:hover { background: #15803D; }
 .btn-save:disabled { opacity: .5; cursor: not-allowed; }
+.btn-save.btn-save-highlight {
+  background: linear-gradient(135deg, #16A34A 0%, #22C55E 100%);
+  box-shadow: 0 4px 12px rgba(22,163,74,0.4), 0 0 0 2px rgba(22,163,74,0.2);
+  animation: saveButtonPulse 1.5s ease-in-out infinite;
+  transform: scale(1.02);
+}
+@keyframes saveButtonPulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(22,163,74,0.4), 0 0 0 2px rgba(22,163,74,0.2); }
+  50% { box-shadow: 0 6px 20px rgba(22,163,74,0.5), 0 0 0 4px rgba(22,163,74,0.15); }
+}
+
+/* Unsaved changes banner */
+.unsaved-changes-banner {
+  position: absolute; top: -44px; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+  border-bottom: 1px solid #F59E0B;
+  font-size: 12px; font-weight: 600; color: #92400E;
+  animation: slideDownBanner .25s ease-out;
+}
+@keyframes slideDownBanner {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.unsaved-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #F59E0B;
+  animation: unsavedDotPulse 1s ease-in-out infinite;
+}
+@keyframes unsavedDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+.btn-save-now {
+  padding: 5px 14px; font-size: 11px; font-weight: 700; border: none;
+  border-radius: 6px; cursor: pointer;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: white; transition: all .15s;
+  box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+}
+.btn-save-now:hover { background: linear-gradient(135deg, #D97706, #B45309); transform: scale(1.02); }
+.btn-save-now:disabled { opacity: .6; cursor: not-allowed; }
 
 /* ─── Analytics Dashboard — Side Panel ─────────────────────────────────── */
 .analytics-dashboard {

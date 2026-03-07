@@ -56,19 +56,35 @@ const DEFAULT_SITE = {
 
 export default function AddSitePanel({ onClose, onSiteAdded, editingSite }) {
   const [site, setSite] = useState(DEFAULT_SITE);
+  const [originalSite, setOriginalSite] = useState(null);
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState("basic");
   const [feasibility, setFeasibility] = useState(null);
   const [calculating, setCalculating] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
     if (editingSite) {
-      setSite({ ...DEFAULT_SITE, ...editingSite });
+      const siteData = { ...DEFAULT_SITE, ...editingSite };
+      setSite(siteData);
+      setOriginalSite(siteData);
+      setHasChanges(false);
+    } else {
+      setOriginalSite(DEFAULT_SITE);
+      setHasChanges(false);
     }
   }, [editingSite]);
 
   const handleChange = (field, value) => {
-    setSite((prev) => ({ ...prev, [field]: value }));
+    setSite((prev) => {
+      const newSite = { ...prev, [field]: value };
+      // Check if any field differs from original
+      const changed = Object.keys(newSite).some(
+        (key) => String(newSite[key] || "") !== String((originalSite || DEFAULT_SITE)[key] || "")
+      );
+      setHasChanges(changed);
+      return newSite;
+    });
   };
 
   const handleSubmit = async () => {
@@ -577,6 +593,21 @@ export default function AddSitePanel({ onClose, onSiteAdded, editingSite }) {
       </div>
 
       <div className="add-site-footer">
+        {/* Floating save indicator when changes detected */}
+        {hasChanges && (
+          <div className="unsaved-changes-banner" data-testid="unsaved-changes-banner">
+            <span className="unsaved-dot"></span>
+            <span>You have unsaved changes</span>
+            <button
+              className="btn-save-now"
+              onClick={handleSubmit}
+              disabled={saving}
+              data-testid="save-now-btn"
+            >
+              {saving ? "Saving..." : "Save Now"}
+            </button>
+          </div>
+        )}
         <button
           className="btn-calculate"
           onClick={calculateFeasibility}
@@ -587,7 +618,7 @@ export default function AddSitePanel({ onClose, onSiteAdded, editingSite }) {
         <div className="footer-actions">
           <button className="btn-cancel" onClick={onClose}>Cancel</button>
           <button
-            className="btn-save"
+            className={`btn-save ${hasChanges ? "btn-save-highlight" : ""}`}
             onClick={handleSubmit}
             disabled={saving}
             data-testid="save-site-btn"
