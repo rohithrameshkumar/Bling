@@ -42,8 +42,6 @@ export default function FilterSidebar({
   demoDisplayMode, setDemoDisplayMode,
   showSchools, setShowSchools, showHeatmap, setShowHeatmap,
   showSites, setShowSites, showPotentialSites, setShowPotentialSites,
-  pinMode, togglePinMode,
-  showCoordInput, setShowCoordInput, coordBtnRef, setPinMode,
 }) {
   const toggle = (key, val) => {
     setFilters((prev) => {
@@ -137,18 +135,6 @@ export default function FilterSidebar({
               ) : null}
             </div>
             <span>{showHeatmap ? "Heatmap On" : "Heatmap Off"}</span>
-          </button>
-          <button
-            onClick={togglePinMode}
-            data-testid="toggle-pin-sidebar-btn"
-            className={`sidebar-toggle-btn ${pinMode ? "active btn-pin-active" : ""}`}
-          >
-            <div className={`toggle-indicator ${pinMode ? "on" : "off"}`} style={{ background: pinMode ? "#EF4444" : undefined }}>
-              {pinMode ? (
-                <svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="white" strokeWidth="2" fill="none"/></svg>
-              ) : null}
-            </div>
-            <span>{pinMode ? "Click Map to Pin" : "Drop Analysis Pin"}</span>
           </button>
         </div>
       </div>

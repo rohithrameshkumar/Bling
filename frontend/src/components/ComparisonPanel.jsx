@@ -92,34 +92,45 @@ export default function ComparisonPanel({ onClose, schools }) {
   })) : [];
 
   return (
-    <div className="detail-panel" data-testid="comparison-panel" style={{ zIndex: 500, width: 440 }}>
-      <div className="detail-header">
+    <div className="panel-overlay" data-testid="comparison-panel" style={{ zIndex: 500, width: 460 }}>
+      <div className="panel-header">
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: "#111827" }}>Compare Schools</div>
-          <div style={{ fontSize: 11, color: "#9CA3AF" }}>
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/>
+            </svg>
+            Compare Schools
+          </h2>
+          <div className="panel-header-subtitle">
             Select up to 3 schools ({selected.length}/3 selected)
           </div>
         </div>
-        <button className="detail-close" onClick={onClose} data-testid="comparison-close">x</button>
+        <button className="panel-close" onClick={onClose} data-testid="comparison-close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
 
-      <div className="detail-body">
+      <div className="panel-body">
         {loading ? (
-          <div style={{ textAlign: "center", padding: 40, color: "#9CA3AF" }}>Loading schools...</div>
+          <div className="analytics-loading">
+            <div className="loading-spinner"></div>
+          </div>
         ) : (
           <>
             {/* Selected schools chips */}
             {selected.length > 0 && (
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
                 {selected.map((s, i) => (
                   <div
                     key={s.id}
                     style={{
-                      display: "flex", alignItems: "center", gap: 4,
-                      padding: "3px 8px 3px 10px", borderRadius: 20,
-                      background: COMPARE_COLORS[i] + "15",
-                      border: `1.5px solid ${COMPARE_COLORS[i]}`,
-                      fontSize: 11, fontWeight: 600, color: COMPARE_COLORS[i],
+                      display: "flex", alignItems: "center", gap: 6,
+                      padding: "5px 10px 5px 12px", borderRadius: 20,
+                      background: `linear-gradient(135deg, ${COMPARE_COLORS[i]}15, ${COMPARE_COLORS[i]}08)`,
+                      border: `2px solid ${COMPARE_COLORS[i]}`,
+                      fontSize: 12, fontWeight: 600, color: COMPARE_COLORS[i],
                     }}
                   >
                     {s.name.length > 20 ? s.name.substring(0, 18) + "..." : s.name}
@@ -127,10 +138,12 @@ export default function ComparisonPanel({ onClose, schools }) {
                       onClick={() => toggleSchool(s)}
                       data-testid={`remove-compare-${s.id}`}
                       style={{
-                        background: "none", border: "none", cursor: "pointer",
-                        color: COMPARE_COLORS[i], fontWeight: 800, fontSize: 13, padding: "0 2px",
+                        width: 18, height: 18, borderRadius: "50%",
+                        background: COMPARE_COLORS[i], border: "none", cursor: "pointer",
+                        color: "white", fontWeight: 800, fontSize: 11, padding: 0,
+                        display: "flex", alignItems: "center", justifyContent: "center",
                       }}
-                    >x</button>
+                    >×</button>
                   </div>
                 ))}
               </div>

@@ -14,6 +14,7 @@ import ComparisonPanel from "./components/ComparisonPanel";
 import QuickInsights from "./components/QuickInsights";
 import AddSitePanel from "./components/AddSitePanel";
 import ScorecardPanel from "./components/ScorecardPanel";
+import ReportBuilderPanel from "./components/ReportBuilderPanel";
 import "./App.css";
 
 function AppContent() {
@@ -21,6 +22,7 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState(null);
   const [showAddSite, setShowAddSite] = useState(false);
   const [editingSite, setEditingSite] = useState(null);
+  const [showReportBuilder, setShowReportBuilder] = useState(false);
   
   const {
     schools,
@@ -112,10 +114,8 @@ function AppContent() {
   };
 
   const handleGenerateReport = () => {
-    // Enable pin mode to drop a pin for report generation
-    if (!droppedPin) {
-      togglePinMode();
-    }
+    // Open report builder panel
+    setShowReportBuilder(true);
   };
 
   return (
@@ -159,6 +159,58 @@ function AppContent() {
         </div>
 
         <div className="header-right">
+          {/* Drop Pin from Current Location */}
+          <button
+            data-testid="drop-pin-btn"
+            className={`btn-drop-pin ${pinMode ? "btn-drop-pin-active" : ""}`}
+            onClick={() => {
+              if (pinMode) {
+                setPinMode(false);
+                setDroppedPin(null);
+              } else {
+                // Try to get user's current location
+                if (navigator.geolocation) {
+                  navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                      const { latitude, longitude } = position.coords;
+                      // Geofence to Chennai area (roughly 12.8-13.3 lat, 80.0-80.4 lng)
+                      if (latitude >= 12.5 && latitude <= 13.5 && longitude >= 79.8 && longitude <= 80.6) {
+                        handlePinDrop({ lat: latitude, lng: longitude });
+                        handleFlyTo(latitude, longitude);
+                      } else {
+                        // Outside Chennai - still drop pin at user location but warn
+                        const useAnyway = window.confirm(
+                          "Your location appears to be outside Chennai. Drop pin anyway?"
+                        );
+                        if (useAnyway) {
+                          handlePinDrop({ lat: latitude, lng: longitude });
+                          handleFlyTo(latitude, longitude);
+                        }
+                      }
+                    },
+                    (error) => {
+                      // Geolocation failed - fall back to manual pin mode
+                      console.warn("Geolocation error:", error);
+                      alert("Could not get your location. Click on the map to drop a pin manually.");
+                      setPinMode(true);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                  );
+                } else {
+                  // No geolocation support - use manual mode
+                  setPinMode(true);
+                }
+              }
+            }}
+            title={pinMode ? "Cancel pin drop" : "Drop pin at your location"}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+            </svg>
+            <span className="btn-label">{pinMode ? "Cancel" : "Drop Pin"}</span>
+          </button>
+
           {/* Add Site */}
           <button
             data-testid="add-site-btn"
@@ -175,9 +227,9 @@ function AppContent() {
           {/* Generate Report */}
           <button
             data-testid="generate-report-btn"
-            className={`btn-header btn-header-primary ${pinMode ? "btn-header-active" : ""}`}
+            className={`btn-header btn-header-primary ${showReportBuilder ? "btn-header-active" : ""}`}
             onClick={handleGenerateReport}
-            title="Drop pin to generate site report"
+            title="Open PDF report builder"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
@@ -185,7 +237,7 @@ function AppContent() {
               <line x1="16" y1="13" x2="8" y2="13"/>
               <line x1="16" y1="17" x2="8" y2="17"/>
             </svg>
-            <span className="btn-label">{pinMode ? "Click Map" : "Report"}</span>
+            <span className="btn-label">Report</span>
           </button>
 
           {/* Quick Insights Toggle */}
@@ -345,9 +397,6 @@ function AppContent() {
           showHeatmap={showHeatmap} setShowHeatmap={setShowHeatmap}
           showSites={showSites} setShowSites={setShowSites}
           showPotentialSites={showPotentialSites} setShowPotentialSites={setShowPotentialSites}
-          pinMode={pinMode} togglePinMode={togglePinMode}
-          showCoordInput={showCoordInput} setShowCoordInput={setShowCoordInput}
-          coordBtnRef={coordBtnRef} setPinMode={setPinMode}
         />
 
         <main className="main-content" data-testid="main-content">
@@ -461,6 +510,13 @@ function AppContent() {
             onClose={() => { setShowAddSite(false); setEditingSite(null); }}
             onSiteAdded={() => fetchPotentialSites()}
             editingSite={editingSite}
+          />
+        )}
+        {showReportBuilder && (
+          <ReportBuilderPanel
+            onClose={() => setShowReportBuilder(false)}
+            droppedPin={droppedPin}
+            potentialSites={potentialSites}
           />
         )}
       </div>

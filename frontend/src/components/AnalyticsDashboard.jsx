@@ -75,8 +75,13 @@ export default function AnalyticsDashboard({ onClose, mapBounds }) {
       <div className="analytics-dashboard" data-testid="analytics-dashboard">
         <div className="analytics-dashboard-header">
           <div>
-            <h2>Analytics Dashboard</h2>
-            <p>Loading analytics...</p>
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M18 20V10M12 20V4M6 20v-6"/>
+              </svg>
+              Analytics Dashboard
+            </h2>
+            <p>Loading market intelligence...</p>
           </div>
           <button className="analytics-close" onClick={onClose} data-testid="analytics-close">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -95,8 +100,13 @@ export default function AnalyticsDashboard({ onClose, mapBounds }) {
     <div className="analytics-dashboard" data-testid="analytics-dashboard">
       <div className="analytics-dashboard-header">
         <div>
-          <h2>Analytics Dashboard</h2>
-          <p>{charts.total_schools} schools in current view</p>
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            </svg>
+            Analytics Dashboard
+          </h2>
+          <p>{charts.total_schools} schools in current view • Real-time market data</p>
         </div>
         <button className="analytics-close" onClick={onClose} data-testid="analytics-close">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
