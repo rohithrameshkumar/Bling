@@ -41,7 +41,7 @@ function DropdownPortal({ children, triggerRef, showDrop }) {
   );
 }
 
-export default function StatsBar({ stats, loading, totalAll, potentialSites, onSelectSite, onFlyTo }) {
+export default function StatsBar({ stats, loading, totalAll, potentialSites, onSelectSite, onFlyTo, onOpenSiteDetail }) {
   const [showDrop, setShowDrop] = useState(false);
   const triggerRef = useRef(null);
   const ref = useRef(null);
@@ -127,7 +127,9 @@ export default function StatsBar({ stats, loading, totalAll, potentialSites, onS
                     onClick={() => { 
                       setShowDrop(false); 
                       onFlyTo?.(site.latitude || site.lat, site.longitude || site.lng); 
-                      onSelectSite?.(site); 
+                      onSelectSite?.(site);
+                      // Open site detail panel after a brief delay for the fly animation
+                      setTimeout(() => onOpenSiteDetail?.(site), 300);
                     }}
                   >
                     <div className="site-rank">{i + 1}</div>

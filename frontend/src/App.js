@@ -398,6 +398,10 @@ function AppContent() {
           setDroppedPin(null); 
         }}
         onFlyTo={handleFlyTo}
+        onOpenSiteDetail={(site) => {
+          setEditingSite(site);
+          setShowAddSite(true);
+        }}
       />
 
       {/* Main Layout */}

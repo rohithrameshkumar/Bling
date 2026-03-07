@@ -27,7 +27,11 @@ export default function ReportBuilderPanel({ onClose, droppedPin, potentialSites
 
   // Use either dropped pin or selected site location
   const reportLocation = selectedSite 
-    ? { lat: selectedSite.latitude, lng: selectedSite.longitude, name: selectedSite.site_name }
+    ? { 
+        lat: selectedSite.latitude || selectedSite.lat, 
+        lng: selectedSite.longitude || selectedSite.lng, 
+        name: selectedSite.site_name || selectedSite.location || "Pipeline Site" 
+      }
     : droppedPin 
       ? { lat: droppedPin.lat, lng: droppedPin.lng, name: "Custom Location" }
       : null;
@@ -136,7 +140,7 @@ export default function ReportBuilderPanel({ onClose, droppedPin, potentialSites
             </option>
             {potentialSites?.map((site) => (
               <option key={site.id} value={site.id}>
-                {site.site_name} ({site.latitude?.toFixed(4)}, {site.longitude?.toFixed(4)})
+                {site.site_name || site.location || "Unnamed Site"} ({(site.latitude || site.lat)?.toFixed(4)}, {(site.longitude || site.lng)?.toFixed(4)})
               </option>
             ))}
           </select>
