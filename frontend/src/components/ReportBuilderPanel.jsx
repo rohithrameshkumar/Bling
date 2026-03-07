@@ -9,6 +9,7 @@ const SECTION_OPTIONS = [
   { key: "competition_analysis", label: "Competition Analysis", description: "Nearby school landscape", icon: "🏫" },
   { key: "property_prices", label: "Property Prices", description: "Land and market pricing data", icon: "💰" },
   { key: "demographics", label: "Demographics", description: "Population and income data", icon: "👥" },
+  { key: "financial_analysis", label: "Financial Analysis", description: "10-year P&L projections and metrics", icon: "📉" },
   { key: "school_list", label: "School Directory", description: "Detailed list of nearby schools", icon: "📋" },
 ];
 
@@ -91,6 +92,7 @@ export default function ReportBuilderPanel({ onClose, droppedPin, potentialSites
           sections: selectedSections,
           title: reportTitle || `Site Analysis - ${reportLocation.name}`,
           include_charts: includeCharts,
+          site_id: selectedSiteId ? parseInt(selectedSiteId) : null,
         },
         { responseType: "blob" }
       );

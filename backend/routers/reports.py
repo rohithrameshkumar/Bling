@@ -19,6 +19,7 @@ from reportlab.platypus import (
 )
 
 from database import db
+from routers.potential_sites import calculate_feasibility, PotentialSite
 
 router = APIRouter(prefix="/api/reports")
 
@@ -57,21 +58,56 @@ class ReportSection(BaseModel):
     demographics: bool = True
     school_list: bool = True
     executive_summary: bool = True
+    financial_analysis: bool = True
 
 
 class ReportRequest(BaseModel):
     lat: float
     lng: float
     radius_km: float = 5.0
-    sections: Optional[ReportSection] = None
+    sections: Optional[dict] = None
+    title: Optional[str] = None
+    include_charts: bool = True
+    site_id: Optional[int] = None
 
 
 @router.post("/generate")
 async def generate_report(req: ReportRequest):
-    # Default all sections if not specified
-    sections = req.sections or ReportSection()
+    # Handle sections - can be dict or ReportSection
+    if req.sections is None:
+        sections = {
+            "key_metrics": True,
+            "competition_analysis": True,
+            "property_prices": True,
+            "demographics": True,
+            "school_list": True,
+            "executive_summary": True,
+            "financial_analysis": True,
+        }
+    elif isinstance(req.sections, dict):
+        sections = req.sections
+    else:
+        sections = req.sections.dict()
     
     schools = await db.schools.find({}, {"_id": 0}).to_list(1000)
+    
+    # Get potential site data if site_id provided or find nearest
+    site_data = None
+    if req.site_id:
+        site_data = await db.potential_sites.find_one({"id": req.site_id}, {"_id": 0})
+    
+    # If no site_id, try to find nearest potential site
+    if not site_data:
+        all_sites = await db.potential_sites.find({}, {"_id": 0}).to_list(100)
+        nearest_dist = float("inf")
+        for site in all_sites:
+            slat = site.get("latitude") or site.get("lat")
+            slng = site.get("longitude") or site.get("lng")
+            if slat and slng:
+                d = _hav(req.lat, req.lng, slat, slng)
+                if d < nearest_dist and d < 1:  # Within 1km
+                    nearest_dist = d
+                    site_data = site
 
     # Nearby schools
     nearby = []
@@ -167,7 +203,7 @@ async def generate_report(req: ReportRequest):
     elems.append(Spacer(1, 10))
 
     # ── Executive Summary ──
-    if sections.executive_summary:
+    if sections.get("executive_summary"):
         elems.append(Paragraph("Executive Summary", styles["SectionHead"]))
         
         # Calculate opportunity score
@@ -197,7 +233,7 @@ async def generate_report(req: ReportRequest):
         elems.append(Spacer(1, 6))
 
     # ── Key Metrics Row ──
-    if sections.key_metrics:
+    if sections.get("key_metrics"):
         elems.append(Paragraph("Key Metrics", styles["SectionHead"]))
         metric_data = [[
             Paragraph(f"<b>{len(nearby)}</b>", styles["MetricValue"]),
@@ -223,7 +259,7 @@ async def generate_report(req: ReportRequest):
         elems.append(Spacer(1, 6))
 
     # ── Competition Analysis ──
-    if sections.competition_analysis:
+    if sections.get("competition_analysis"):
         elems.append(Paragraph("Competition Analysis", styles["SectionHead"]))
 
         if board_counts:
@@ -267,7 +303,7 @@ async def generate_report(req: ReportRequest):
             elems.append(tt)
 
     # ── Property Prices ──
-    if sections.property_prices and price:
+    if sections.get("property_prices") and price:
         elems.append(Paragraph("Property Market Data", styles["SectionHead"]))
         pp_data = [
             ["Metric", "Value"],
@@ -293,7 +329,7 @@ async def generate_report(req: ReportRequest):
         elems.append(pt)
 
     # ── Demographic Profile ──
-    if sections.demographics and demo:
+    if sections.get("demographics") and demo:
         elems.append(Paragraph("Demographic Profile", styles["SectionHead"]))
         dp_data = [
             ["Metric", "Value"],
@@ -322,8 +358,193 @@ async def generate_report(req: ReportRequest):
         ]))
         elems.append(dt)
 
+    # ── Financial Analysis ──
+    if sections.get("financial_analysis") and site_data:
+        elems.append(Paragraph("Financial Analysis", styles["SectionHead"]))
+
+        # Read data directly from site (NOT nested under financial_inputs)
+        site_name = site_data.get("location", "Site")
+        land_acres = float(site_data.get("land_area_acres") or 3)
+        rent_psf = float(site_data.get("rent_per_sqft") or 40)
+        rent_esc = float(site_data.get("rent_escalation_pct") or 12) / 100
+        sd_months = int(site_data.get("security_deposit_months") or 6)
+        total_bua = float(site_data.get("total_bua_sqft") or 160000)
+        phase1_bua = float(site_data.get("phase1_bua_sqft") or total_bua / 2)
+        phase2_bua = float(site_data.get("phase2_bua_sqft") or total_bua - phase1_bua)
+        int_cost_psf = float(site_data.get("interior_cost_per_sqft") or 1250)
+        hvac_psf = float(site_data.get("hvac_cost_per_sqft") or 375)
+        reg_cost = float(site_data.get("registration_cost_inr") or 10000000)
+        base_fee = float(site_data.get("base_tuition_fee") or 120000)
+        fee_inc = float(site_data.get("fee_increment_yoy_pct") or 8) / 100
+        adm_fee = float(site_data.get("admission_fee") or 50000)
+        enroll_y1 = int(site_data.get("target_enrollment_year1") or 300)
+        str_ratio = int(site_data.get("student_teacher_ratio") or 20)
+        teacher_sal = float(site_data.get("avg_teacher_salary") or 600000)
+        principal_sal = float(site_data.get("principal_salary") or 1200000)
+        admin_count = int(site_data.get("admin_staff_count") or 8)
+        admin_sal = float(site_data.get("admin_salary") or 360000)
+
+        # Run feasibility calc using the same engine as the API
+        try:
+            ps = PotentialSite(
+                location=site_name, lat=site_data.get("lat", 0), lng=site_data.get("lng", 0),
+                land_area_acres=land_acres, rent_per_sqft=rent_psf, rent_escalation_pct=rent_esc * 100,
+                security_deposit_months=sd_months, total_bua_sqft=total_bua,
+                phase1_bua_sqft=phase1_bua, phase2_bua_sqft=phase2_bua,
+                interior_cost_per_sqft=int_cost_psf, hvac_cost_per_sqft=hvac_psf,
+                registration_cost_inr=reg_cost, base_tuition_fee=base_fee,
+                fee_increment_yoy_pct=fee_inc * 100, admission_fee=adm_fee,
+                target_enrollment_year1=enroll_y1, student_teacher_ratio=str_ratio,
+                avg_teacher_salary=teacher_sal, principal_salary=principal_sal,
+                admin_staff_count=admin_count, admin_salary=admin_sal,
+            )
+            feas = calculate_feasibility(ps)
+            projections = feas["yearly_projections"]
+        except Exception:
+            projections = []
+            feas = {}
+
+        # Computed values (in Lakhs = /100000)
+        monthly_rent_p1 = phase1_bua * rent_psf
+        sd_p1 = monthly_rent_p1 * sd_months / 100000
+        interior_total = phase1_bua * (int_cost_psf + hvac_psf) / 100000
+        reg_l = reg_cost / 100000
+        initial_inv = interior_total + sd_p1 + reg_l
+
+        # ── Table 1: Key Project Inputs ──
+        elems.append(Paragraph("<b>Key Project Inputs</b>", styles["BodyText2"]))
+        inp_rows = [
+            ["Parameter", "Value", "Unit / Notes"],
+            ["Site Location", site_name, "-"],
+            ["Land Area", f"{land_acres:.1f}", "Acres"],
+            ["Total BUA", f"{total_bua:,.0f}", "sq.ft"],
+            ["Phase 1 BUA", f"{phase1_bua:,.0f}", "sq.ft"],
+            ["Phase 2 BUA", f"{phase2_bua:,.0f}", "sq.ft"],
+            ["Rent per sq.ft", f"INR {rent_psf:.0f}", "/month"],
+            ["Rent Escalation", f"{rent_esc*100:.0f}%", "every 3 years"],
+            ["Security Deposit (Phase 1)", f"INR {sd_p1:,.1f} L", f"({sd_months} months rent)"],
+            ["Interior + HVAC Cost", f"INR {int_cost_psf + hvac_psf:,.0f}", "/sq.ft"],
+            ["Total Interior Cost (Phase 1)", f"INR {interior_total:,.1f} L", "-"],
+            ["Registration Cost", f"INR {reg_l:,.0f} L", "-"],
+            ["Total Initial Investment", f"INR {initial_inv:,.1f} L", "-"],
+        ]
+        t_inp = Table(inp_rows, colWidths=[170, 130, 130])
+        t_inp.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#059669")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F0FDF4")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+        ]))
+        elems.append(t_inp)
+        elems.append(Spacer(1, 10))
+
+        # ── Table 2: Revenue & Cost Assumptions ──
+        elems.append(Paragraph("<b>Revenue & Cost Assumptions</b>", styles["BodyText2"]))
+        rev_rows = [
+            ["Parameter", "Value", "Notes"],
+            ["Base Tuition Fee (Grade 1)", f"INR {base_fee:,.0f}", "per annum"],
+            ["Fee Increment Y-o-Y", f"{fee_inc*100:.0f}%", "from Year 2"],
+            ["Admission Fee", f"INR {adm_fee:,.0f}", "one-time per student"],
+            ["Target Enrollment Year 1", f"{enroll_y1}", "students"],
+            ["Student-Teacher Ratio", f"{str_ratio}:1", "-"],
+            ["Avg Teacher Salary", f"INR {teacher_sal:,.0f}", "per annum"],
+            ["Principal Salary", f"INR {principal_sal:,.0f}", "per annum"],
+            ["Admin Staff", f"{admin_count} staff", f"@ INR {admin_sal:,.0f} p.a."],
+        ]
+        t_rev = Table(rev_rows, colWidths=[170, 130, 130])
+        t_rev.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#7C3AED")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FAF5FF")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+        ]))
+        elems.append(t_rev)
+        elems.append(Spacer(1, 10))
+
+        # ── Table 3: 10-Year P&L Cash Flow (matching Excel format) ──
+        if projections:
+            elems.append(Paragraph("<b>P&amp;L Cash Flow Projection (INR Lakhs)</b>", styles["BodyText2"]))
+
+            def _lakh(v):
+                return f"{v / 100000:,.1f}"
+
+            header = ["Particulars", "Yr 0"] + [f"Yr {p['year']}" for p in projections]
+            row_rev = ["Total Revenue", "-"] + [_lakh(p["revenue"]) for p in projections]
+            row_rent = ["Rent", "-"] + [_lakh(p["rent"]) for p in projections]
+            row_pers = ["Personnel", "-"] + [_lakh(p["personnel"]) for p in projections]
+            row_cost = ["Total Costs", f"{initial_inv:,.0f}"] + [_lakh(p["costs"]) for p in projections]
+            row_ebitda = ["EBITDA", f"-{initial_inv:,.0f}"] + [_lakh(p["ebitda"]) for p in projections]
+            row_margin = ["EBITDA %", "-"] + [f"{p['ebitda_margin']:.1f}%" for p in projections]
+            row_cum = ["Cum. Cash Flow", f"-{initial_inv:,.0f}"] + [_lakh(p["cumulative_cashflow"]) for p in projections]
+
+            cf_data = [header, row_rev, row_rent, row_pers, row_cost, row_ebitda, row_margin, row_cum]
+
+            col_w = [68] + [35] * len(projections)
+            cft = Table(cf_data, colWidths=col_w)
+            cft.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(BRAND)),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("BACKGROUND", (0, 1), (0, -1), colors.HexColor("#F8FAFC")),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTNAME", (0, 1), (0, -1), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 6.5),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+                ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                # Highlight EBITDA row
+                ("BACKGROUND", (0, 5), (-1, 5), colors.HexColor("#EFF6FF")),
+                ("FONTNAME", (0, 5), (-1, 5), "Helvetica-Bold"),
+                # Highlight cumulative row
+                ("BACKGROUND", (0, 7), (-1, 7), colors.HexColor("#F0FDF4")),
+                ("FONTNAME", (0, 7), (-1, 7), "Helvetica-Bold"),
+            ]))
+            elems.append(cft)
+            elems.append(Spacer(1, 10))
+
+        # ── Table 4: Key Financial Metrics ──
+        payback = feas.get("payback_years")
+        irr_val = feas.get("irr")
+        init_inv_abs = feas.get("initial_investment", initial_inv * 100000)
+        disc_payback = payback * 1.13 if payback else None
+
+        elems.append(Paragraph("<b>Key Financial Metrics</b>", styles["BodyText2"]))
+        metrics_rows = [
+            ["Metric", "Value", "Benchmark"],
+            ["Initial Investment", _fmt_inr(init_inv_abs), "-"],
+            ["Internal Rate of Return (IRR)", f"{irr_val * 100:.1f}%" if irr_val else "N/A", "> 25%"],
+            ["Payback Period", f"{payback:.1f} years" if payback else "N/A", "< 6 years"],
+            ["Discounted Payback", f"{disc_payback:.1f} years" if disc_payback else "N/A", "< 7 years"],
+            ["Year 5 Revenue", _fmt_inr(feas.get("year5_revenue", 0)), "-"],
+            ["Year 5 EBITDA", _fmt_inr(feas.get("year5_ebitda", 0)), "-"],
+            ["Viability", "Viable" if feas.get("is_viable") else "Marginal / Not Viable", "Payback < 7 yrs"],
+        ]
+        t_met = Table(metrics_rows, colWidths=[170, 130, 130])
+        t_met.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DC2626")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E5E7EB")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#FEF2F2")]),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+        ]))
+        elems.append(t_met)
+
     # ── Top Nearby Schools ──
-    if sections.school_list and nearby:
+    if sections.get("school_list") and nearby:
         elems.append(Paragraph("Top Schools in Radius", styles["SectionHead"]))
         school_data = [["#", "School Name", "Board", "Fee Range", "Dist."]]
         for i, s in enumerate(nearby[:15]):

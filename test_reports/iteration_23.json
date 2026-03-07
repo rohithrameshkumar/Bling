@@ -1,0 +1,74 @@
+{
+  "summary": "Iteration 23 - Reports Financial Analysis feature testing. All 12 backend API tests passed. Frontend ReportBuilderPanel verified with all 7 sections including Financial Analysis.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/pytest/iteration23_reports_financial.xml",
+    "/app/backend/tests/test_reports_financial.py"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Financial Analysis section correctly uses flat data fields from site (rent_per_sqft, total_bua_sqft etc.) NOT nested financial_inputs",
+    "Frontend ReportBuilderPanel includes Financial Analysis as toggleable section with proper description '10-year P&L projections and metrics'",
+    "Frontend correctly sends site_id when pipeline site is selected (line 95: site_id: selectedSiteId ? parseInt(selectedSiteId) : null)",
+    "All section toggles work correctly (executive_summary, key_metrics, competition_analysis, property_prices, demographics, financial_analysis, school_list)",
+    "Report generation gracefully skips financial_analysis section when no site_id or no nearby site found"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_reports_financial.py"
+  ],
+  "success_rate": {
+    "backend": "100% (12/12 tests passed)",
+    "frontend": "100% (all features verified)"
+  },
+  "test_credentials": "No authentication required",
+  "seed_data_creation": "N/A - Using existing pipeline sites. Site 1 (Padur) has all financial fields populated",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Report generation with Financial Analysis fully working. Backend tests verify: (1) PDF generation with site_id returns valid PDF with financial tables, (2) PDF without site_id still works (financial section skipped), (3) All section toggle combinations work without crashes, (4) GET /api/potential-sites returns sites with all 18 financial fields, (5) POST /api/potential-sites/calculate-feasibility returns 10-year projections. Frontend verifies: (1) All 7 sections visible in Report Builder, (2) Financial Analysis is default enabled, (3) Site selector shows 20 pipeline sites, (4) site_id is sent when site selected.",
+  "features_tested": {
+    "POST /api/reports/generate with site_id": {
+      "status": "PASS",
+      "details": "Returns valid PDF with financial analysis section (4 tables: Key Project Inputs, Revenue & Cost Assumptions, P&L Cash Flow Projection 10 years, Key Financial Metrics)"
+    },
+    "POST /api/reports/generate without site_id": {
+      "status": "PASS", 
+      "details": "Returns valid PDF, financial section gracefully skipped if no nearby site"
+    },
+    "Financial Analysis uses flat data fields": {
+      "status": "PASS",
+      "details": "Code reads rent_per_sqft, total_bua_sqft etc. directly from site object (NOT nested financial_inputs)"
+    },
+    "All section toggles": {
+      "status": "PASS",
+      "details": "Tested all combinations including all-off, only-financial, partial sections"
+    },
+    "Frontend Financial Analysis section": {
+      "status": "PASS",
+      "details": "Financial Analysis appears in SECTION_OPTIONS array with key='financial_analysis', label='Financial Analysis', description='10-year P&L projections and metrics'"
+    },
+    "Frontend sends site_id": {
+      "status": "PASS",
+      "details": "handleGenerate sends site_id: selectedSiteId ? parseInt(selectedSiteId) : null"
+    },
+    "GET /api/potential-sites returns financial fields": {
+      "status": "PASS",
+      "details": "All 18 financial fields present: rent_per_sqft, rent_escalation_pct, security_deposit_months, total_bua_sqft, phase1_bua_sqft, phase2_bua_sqft, interior_cost_per_sqft, hvac_cost_per_sqft, registration_cost_inr, base_tuition_fee, fee_increment_yoy_pct, admission_fee, target_enrollment_year1, student_teacher_ratio, avg_teacher_salary, principal_salary, admin_staff_count, admin_salary"
+    },
+    "POST /api/potential-sites/calculate-feasibility": {
+      "status": "PASS",
+      "details": "Returns initial_investment, payback_years, irr, year5_ebitda, year5_revenue, is_viable, yearly_projections (10 years)"
+    }
+  },
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  }
+}
