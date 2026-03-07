@@ -307,7 +307,13 @@ export default function FilterSidebar({
           ))}
           <div className="legend-item" style={{ marginTop: 4 }}>
             <div style={{ width: 16, height: 16, background: "#EF4444", borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 9, fontWeight: 700 }}>&#9733;</div>
-            <span style={{ fontWeight: 600, color: "#EF4444" }}>New School Site</span>
+            <span style={{ fontWeight: 600, color: "#EF4444" }}>Recommended Site</span>
+          </div>
+          <div className="legend-item">
+            <div style={{ width: 16, height: 16, background: "white", borderRadius: "50%", border: "2.5px solid #16A34A", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="#16A34A" stroke="none"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/></svg>
+            </div>
+            <span style={{ fontWeight: 600, color: "#16A34A" }}>Pipeline Site</span>
           </div>
         </div>
       </div>

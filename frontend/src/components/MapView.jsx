@@ -102,6 +102,8 @@ function BoundsUpdater({ schools }) {
       if (chennai.length) {
         const bounds = L.latLngBounds(chennai.map((s) => [s.lat, s.lng]));
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 });
+        // Ensure moveend fires after fitBounds animation
+        setTimeout(() => map.fire("moveend"), 600);
       }
     }
   }, [schools, map]);
@@ -123,10 +125,11 @@ function ViewportTracker({ onBoundsChange }) {
       const b = map.getBounds();
       onBoundsChange({ north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() });
     };
-    handler();
+    // Fire after a short delay to ensure fitBounds has completed
+    const timer = setTimeout(handler, 500);
     map.on("moveend", handler);
     map.on("zoomend", handler);
-    return () => { map.off("moveend", handler); map.off("zoomend", handler); };
+    return () => { clearTimeout(timer); map.off("moveend", handler); map.off("zoomend", handler); };
   }, [map, onBoundsChange]);
   return null;
 }

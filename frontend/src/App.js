@@ -123,13 +123,13 @@ function AppContent() {
       <header className="app-header" data-testid="app-header">
         <div className="header-left">
           <div className="header-logo">
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <rect width="28" height="28" rx="6" fill="#F97316"/>
-              <path d="M7 20L14 8L21 20H7Z" fill="white" fillOpacity="0.9"/>
-              <circle cx="14" cy="15" r="3" fill="#1E293B"/>
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <rect width="28" height="28" rx="6" fill="#2563EB"/>
+              <path d="M14 6l7 4v8l-7 4-7-4V10l7-4z" fill="white" fillOpacity="0.9"/>
+              <circle cx="14" cy="14" r="3" fill="#2563EB"/>
             </svg>
-            <span className="header-title" data-testid="app-title">RoRa's School Intelligence</span>
-            <span className="header-badge">2026</span>
+            <span className="header-title" data-testid="app-title">RoRa SiteIntel</span>
+            <span className="header-badge">K12</span>
           </div>
         </div>
 
