@@ -202,6 +202,100 @@ async def list_potential_sites():
     return sites
 
 
+@router.get("/scorecard")
+async def get_site_scorecard():
+    """Auto-rank pipeline sites by composite score (0-100). Dimensions: Financial (30%), Demographics (25%), Competition (25%), Property (20%)."""
+    import json as _json
+    from pathlib import Path
+
+    sites = await db.potential_sites.find({}, {"_id": 0}).to_list(500)
+    if not sites:
+        return []
+
+    schools = await db.schools.find({}, {"_id": 0, "lat": 1, "lng": 1, "annual_fee_min": 1, "board": 1, "fee_tier": 1}).to_list(5000)
+    demographics = await db.demographics.find({}, {"_id": 0}).to_list(500)
+
+    pp_file = Path(__file__).parent.parent / "property_prices.json"
+    prop_prices = []
+    if pp_file.exists():
+        with open(pp_file) as f:
+            prop_prices = _json.load(f)
+
+    def haversine(lat1, lng1, lat2, lng2):
+        R = 6371
+        dlat, dlng = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+        a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng / 2) ** 2
+        return R * 2 * math.asin(math.sqrt(a))
+
+    def nearest(lat, lng, items):
+        best, best_d = None, float("inf")
+        for it in items:
+            d = haversine(lat, lng, it.get("lat", 0), it.get("lng", 0))
+            if d < best_d: best_d, best = d, it
+        return best
+
+    scored = []
+    for site in sites:
+        slat, slng = site.get("lat", 0), site.get("lng", 0)
+        if not slat or not slng: continue
+
+        feas = site.get("feasibility") or {}
+        payback, irr = feas.get("payback_years"), feas.get("irr")
+
+        # Financial (0-30)
+        fin = 10
+        if payback is not None:
+            fin = 20 if payback <= 3 else (15 if payback <= 5 else (10 if payback <= 7 else 3))
+            if irr is not None: fin += (10 if irr > 0.25 else (7 if irr > 0.15 else (4 if irr > 0.05 else 1)))
+
+        # Demographic (0-25)
+        demo = nearest(slat, slng, demographics)
+        dem = 8
+        if demo:
+            sa = demo.get("school_age_pct", 15)
+            inc = demo.get("avg_household_income", 600000)
+            pop_g = ((demo.get("projected_2026_population", 0) - demo.get("census_2011_population", 1)) / max(demo.get("census_2011_population", 1), 1))
+            ed = demo.get("education_index", 0.5)
+            dem = (8 if sa >= 18 else (5 if sa >= 15 else 2)) + (8 if inc >= 1200000 else (5 if inc >= 800000 else (3 if inc >= 500000 else 1))) + (5 if pop_g > 0.3 else (3 if pop_g > 0.2 else 1)) + (4 if ed >= 0.75 else (2 if ed >= 0.6 else 0))
+
+        # Competition (0-25)
+        nearby = [s for s in schools if haversine(slat, slng, s.get("lat", 0), s.get("lng", 0)) <= 5]
+        nc = len(nearby)
+        prem = sum(1 for s in nearby if s.get("fee_tier") in ("Premium", "Ultra Premium"))
+        comp = 25 if nc == 0 else (20 if nc <= 3 else (15 if nc <= 8 else (10 if nc <= 15 else 5)))
+        if prem >= 5: comp = max(5, comp - 5)
+
+        # Property (0-20)
+        pp = nearest(slat, slng, prop_prices)
+        prop = 8
+        if pp:
+            lp = pp.get("land_sqft", 10000)
+            tr = pp.get("trend", "Stable")
+            prop = (10 if lp < 5000 else (8 if lp < 10000 else (5 if lp < 20000 else 2))) + {"Hot": 10, "Rising": 8, "Stable": 5, "Cooling": 2}.get(tr, 5)
+
+        total = max(0, min(100, fin + dem + comp + prop + {"High": 3, "Medium": 0, "Low": -3}.get(site.get("priority", "Medium"), 0)))
+
+        scored.append({
+            "id": site.get("id"), "location": site.get("location", ""),
+            "lat": slat, "lng": slng,
+            "priority": site.get("priority", "Medium"), "model": site.get("model", ""),
+            "land_area_acres": site.get("land_area_acres"), "broker": site.get("broker", ""),
+            "current_status": site.get("current_status", ""),
+            "composite_score": total,
+            "breakdown": {
+                "financial": {"score": fin, "max": 30, "payback_years": payback, "irr": irr},
+                "demographic": {"score": dem, "max": 25, "area": demo.get("area", "") if demo else "", "school_age_pct": demo.get("school_age_pct") if demo else None, "avg_income": demo.get("avg_household_income") if demo else None},
+                "competition": {"score": comp, "max": 25, "nearby_schools": nc, "premium_nearby": prem, "radius_km": 5},
+                "property": {"score": prop, "max": 20, "land_price_sqft": pp.get("land_sqft") if pp else None, "trend": pp.get("trend") if pp else None, "area": pp.get("area", "") if pp else ""},
+            },
+            "feasibility": site.get("feasibility", {}),
+        })
+
+    scored.sort(key=lambda x: x["composite_score"], reverse=True)
+    for i, s in enumerate(scored): s["rank"] = i + 1
+    return scored
+
+
 @router.get("/{site_id}")
 async def get_potential_site(site_id: int):
     """Get a specific potential site."""
@@ -308,3 +402,4 @@ async def bulk_upload_sites(sites: List[PotentialSite]):
         inserted += 1
     
     return {"message": f"Uploaded {inserted} sites successfully"}
+

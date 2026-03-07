@@ -13,6 +13,7 @@ import RankingsPanel from "./components/RankingsPanel";
 import ComparisonPanel from "./components/ComparisonPanel";
 import QuickInsights from "./components/QuickInsights";
 import AddSitePanel from "./components/AddSitePanel";
+import ScorecardPanel from "./components/ScorecardPanel";
 import "./App.css";
 
 function AppContent() {
@@ -131,6 +132,16 @@ function AppContent() {
             <span className="header-title" data-testid="app-title">RoRa SiteIntel</span>
             <span className="header-badge">K12</span>
           </div>
+          {/* Mobile hamburger */}
+          <button
+            className="mobile-menu-btn"
+            onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
+            data-testid="mobile-menu-btn"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              {mobileSidebarOpen ? <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></> : <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>}
+            </svg>
+          </button>
         </div>
 
         <div className="header-center">
@@ -262,6 +273,16 @@ function AppContent() {
             <rect x="3" y="3" width="8" height="18" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/>
           </svg>
           Compare
+        </button>
+        <button
+          className={`analysis-tab ${activeTab === "scorecard" ? "active" : ""}`}
+          onClick={() => handleTabClick("scorecard")}
+          data-testid="tab-scorecard"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 20V10M18 20V4M6 20v-4"/>
+          </svg>
+          Scorecard
         </button>
       </div>
 
@@ -400,6 +421,12 @@ function AppContent() {
           <ComparisonPanel
             onClose={() => setActiveTab(null)}
             schools={schools}
+          />
+        )}
+        {activeTab === "scorecard" && (
+          <ScorecardPanel
+            onClose={() => setActiveTab(null)}
+            onFlyTo={handleFlyTo}
           />
         )}
         {showRadiusPanel && (

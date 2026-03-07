@@ -1,0 +1,85 @@
+{
+  "summary": "Iteration 20 - Full testing of new Site Scorecard feature and verification of existing features. All tests passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Analytics Dashboard", "issues": ["Console warnings about chart width/height being -1 (Recharts library issue) - minor, doesn't affect functionality"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration20_scorecard.py",
+    "/app/test_reports/pytest/iteration20_scorecard.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Backend potential_sites.py scorecard endpoint correctly implements weighted scoring: Financial (30%), Demographic (25%), Competition (25%), Property (20%)",
+    "Scorecard sorts sites by composite_score descending and assigns sequential ranks 1-20",
+    "Each dimension breakdown includes score, max, and relevant details (payback_years, irr, nearby_schools, etc.)",
+    "Frontend ScorecardPanel.jsx implements expandable cards with detailed breakdown display",
+    "Score bars use color-coded visualization: blue (Financial), purple (Demographic), orange (Competition), green (Property)",
+    "Fly to site functionality works correctly - closes panel and navigates map to site location",
+    "Priority bonus applied correctly: High +3, Medium 0, Low -3 to composite score",
+    "Mobile responsive CSS added but cannot be fully tested in headless browser (window.innerWidth reports 1920)"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration20_scorecard.py"
+  ],
+  "success_rate": {
+    "backend": "100% (15/15 tests passed)",
+    "frontend": "100% (all features verified)"
+  },
+  "test_credentials": "No authentication required",
+  "seed_data_creation": "Using existing 20 potential sites from Chennai Pipeline",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Scorecard feature fully functional: (1) GET /api/potential-sites/scorecard returns 20 sites ranked by composite_score, (2) Each entry has rank, composite_score (0-100), breakdown object with financial/demographic/competition/property dimensions, (3) Scorecard tab visible and opens ScorecardPanel, (4) Expanding cards shows detailed breakdown with all 4 dimension scores, (5) Fly to site button navigates to location and closes panel, (6) Close button works correctly, (7) All previous features working: Analytics, Recommend, Rankings, Compare tabs, Add Site button, Potential Sites toggle, Stats bar (288 schools, ₹91K avg fee, 5 board chips)",
+  "features_tested": {
+    "backend_api_tests": {
+      "scorecard_returns_data": "PASS",
+      "scorecard_returns_20_sites": "PASS",
+      "scorecard_sorted_by_score": "PASS - Top score: 56, Bottom: 34",
+      "scorecard_has_rank": "PASS - 1 to 20 sequential",
+      "scorecard_composite_score_0_100": "PASS",
+      "scorecard_breakdown_all_dimensions": "PASS - financial, demographic, competition, property",
+      "scorecard_dimension_scores_max": "PASS - F:30, D:25, C:25, P:20",
+      "scorecard_required_fields": "PASS - id, location, lat, lng, priority, model",
+      "scorecard_financial_details": "PASS - payback_years, irr",
+      "scorecard_competition_details": "PASS - nearby_schools, radius_km=5",
+      "potential_sites_list": "PASS - 20 sites",
+      "schools_api": "PASS - 288+ schools",
+      "quick_insights_api": "PASS",
+      "property_prices_api": "PASS - 66+ areas",
+      "demographics_api": "PASS"
+    },
+    "frontend_ui_tests": {
+      "scorecard_tab_visible": "PASS - [data-testid='tab-scorecard']",
+      "scorecard_panel_opens": "PASS - [data-testid='scorecard-panel']",
+      "scorecard_20_rows": "PASS - 20 ranked site cards",
+      "scorecard_rank_badges": "PASS - gold/silver/bronze styling for top 3",
+      "scorecard_priority_tags": "PASS - High/Medium/Low color-coded",
+      "scorecard_score_bars": "PASS - 4 color-coded dimensions",
+      "scorecard_expand_card": "PASS - [data-testid='scorecard-detail-1']",
+      "scorecard_flyto_button": "PASS - [data-testid='scorecard-flyto-1']",
+      "scorecard_close_button": "PASS - [data-testid='scorecard-close']",
+      "analytics_tab": "PASS",
+      "recommend_tab": "PASS",
+      "rankings_tab": "PASS",
+      "compare_tab": "PASS",
+      "add_site_button": "PASS",
+      "potential_sites_toggle": "PASS - toggles 20 markers on/off",
+      "stats_bar_school_count": "PASS - 288",
+      "stats_bar_avg_fee": "PASS - ₹91K",
+      "stats_bar_board_chips": "PASS - 5 chips (CBSE:245, ICSE:23, IB:9, IGCSE:5, CBSE+IGCSE:4)"
+    }
+  },
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  },
+  "mobile_responsive_note": "Mobile responsive CSS changes verified in code but cannot be fully tested in Playwright headless (window.innerWidth always reports 1920). CSS includes: @media (max-width: 768px) sidebar as drawer, analysis-tabs scrollable, panels full-width; @media (max-width: 480px) further compact layout"
+}
