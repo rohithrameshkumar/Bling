@@ -15,6 +15,7 @@ import QuickInsights from "./components/QuickInsights";
 import AddSitePanel from "./components/AddSitePanel";
 import ScorecardPanel from "./components/ScorecardPanel";
 import ReportBuilderPanel from "./components/ReportBuilderPanel";
+import SiteComparisonPanel from "./components/SiteComparisonPanel";
 import "./App.css";
 
 function AppContent() {
@@ -336,6 +337,16 @@ function AppContent() {
           </svg>
           Scorecard
         </button>
+        <button
+          className={`analysis-tab ${activeTab === "site-compare" ? "active" : ""}`}
+          onClick={() => handleTabClick("site-compare")}
+          data-testid="tab-site-compare"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          Sites
+        </button>
       </div>
 
       {/* Coord dropdown rendered as fixed portal outside header */}
@@ -375,8 +386,17 @@ function AppContent() {
         stats={dynamicStats} 
         loading={loading} 
         totalAll={schools.length} 
-        sites={sites}
-        onSelectSite={(s) => { setSelectedSite(s); setSelectedSchool(null); setDroppedPin(null); }}
+        potentialSites={potentialSites}
+        onSelectSite={(s) => { 
+          setSelectedSite({
+            ...s,
+            lat: s.latitude || s.lat,
+            lng: s.longitude || s.lng,
+            name: s.site_name || s.location
+          }); 
+          setSelectedSchool(null); 
+          setDroppedPin(null); 
+        }}
         onFlyTo={handleFlyTo}
       />
 
@@ -475,6 +495,13 @@ function AppContent() {
         {activeTab === "scorecard" && (
           <ScorecardPanel
             onClose={() => setActiveTab(null)}
+            onFlyTo={handleFlyTo}
+          />
+        )}
+        {activeTab === "site-compare" && (
+          <SiteComparisonPanel
+            onClose={() => setActiveTab(null)}
+            potentialSites={potentialSites}
             onFlyTo={handleFlyTo}
           />
         )}

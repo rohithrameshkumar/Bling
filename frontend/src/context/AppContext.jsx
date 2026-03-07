@@ -241,12 +241,27 @@ export function AppProvider({ children }) {
     if (filters.zone.length) params.set("zone", filters.zone.join(","));
     if (filters.search) params.set("search", filters.search);
     if (viewMode !== "map") params.set("view", viewMode);
+    // Add map center position from bounds
+    if (mapBounds) {
+      const centerLat = ((mapBounds.north + mapBounds.south) / 2).toFixed(6);
+      const centerLng = ((mapBounds.east + mapBounds.west) / 2).toFixed(6);
+      params.set("lat", centerLat);
+      params.set("lng", centerLng);
+    }
+    // Add selected site if any
+    if (selectedSite?.id) {
+      params.set("site", selectedSite.id);
+    }
+    // Add selected school if any
+    if (selectedSchool?.id) {
+      params.set("school", selectedSchool.id);
+    }
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
     navigator.clipboard.writeText(url).then(() => {
       setShowCopied(true);
       setTimeout(() => setShowCopied(false), 2000);
     });
-  }, [filters, viewMode]);
+  }, [filters, viewMode, mapBounds, selectedSite, selectedSchool]);
 
   const handleBoundsChange = useCallback((bounds) => {
     setMapBounds(bounds);

@@ -47,7 +47,7 @@ export default function SchoolDetailPanel({ school, onClose, type, onEdit, prope
             {isSchool ? school.name : `★ ${school.name}`}
           </div>
           <div className="detail-area" data-testid="detail-area">
-            {school.area}
+            {school.area || school.area_neighborhood || (school.location ? `Site: ${school.location}` : "")}
           </div>
           {isSchool && (
             <span className="detail-board-badge" style={{ background: boardColor }}>
