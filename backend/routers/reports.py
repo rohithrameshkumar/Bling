@@ -139,7 +139,6 @@ async def generate_report(req: ReportRequest):
     school_count = len(nearby)
     school_age = demo.get("school_age_pct", 15) if demo else 15
     income = demo.get("avg_household_income", 500000) if demo else 500000
-    land_cost = price["land_sqft"] if price else 15000
     premium_count = len([s for s in nearby if s.get("fee_tier") in ("Premium", "Ultra Premium")])
 
     # Board breakdown

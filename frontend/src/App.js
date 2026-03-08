@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { AppProvider, useApp } from "./context";
 import MapView from "./components/MapView";
 import FilterSidebar from "./components/FilterSidebar";
@@ -24,6 +24,16 @@ function AppContent() {
   const [showAddSite, setShowAddSite] = useState(false);
   const [editingSite, setEditingSite] = useState(null);
   const [showReportBuilder, setShowReportBuilder] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
+  const shareRef = useRef(null);
+
+  // Close share menu on outside click
+  useEffect(() => {
+    if (!showShareMenu) return;
+    const handler = (e) => { if (shareRef.current && !shareRef.current.contains(e.target)) setShowShareMenu(false); };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showShareMenu]);
   
   const {
     schools,
@@ -267,16 +277,50 @@ function AppContent() {
           </button>
 
           {/* Share */}
-          <button
-            data-testid="share-btn"
-            className="btn-header"
-            onClick={handleShare}
-            title="Copy shareable link"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-            </svg>
-          </button>
+          <div className="share-dropdown-wrap" ref={shareRef} style={{ position: 'relative' }}>
+            <button
+              data-testid="share-btn"
+              className="btn-header"
+              onClick={() => setShowShareMenu(!showShareMenu)}
+              title="Share Analysis"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </button>
+            {showShareMenu && (
+              <div className="share-dropdown-menu" data-testid="share-menu">
+                <button
+                  data-testid="share-copy-link"
+                  className="share-dropdown-item"
+                  onClick={() => { handleShare(); setShowShareMenu(false); }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                  Copy Link
+                </button>
+                <button
+                  data-testid="share-email"
+                  className="share-dropdown-item"
+                  onClick={() => {
+                    const params = new URLSearchParams();
+                    if (filters.board.length) params.set("board", filters.board.join(","));
+                    if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
+                    if (filters.zone.length) params.set("zone", filters.zone.join(","));
+                    if (filters.search) params.set("search", filters.search);
+                    if (viewMode !== "map") params.set("view", viewMode);
+                    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+                    const subject = encodeURIComponent("RoRa SiteIntel K12 — Shared Analysis");
+                    const body = encodeURIComponent(`Check out this school site analysis:\n\n${url}`);
+                    window.open(`mailto:?subject=${subject}&body=${body}`, "_self");
+                    setShowShareMenu(false);
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  Email Link
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Download */}
           <button className="btn-header" onClick={handleDownload} data-testid="download-btn" title="Download Excel">

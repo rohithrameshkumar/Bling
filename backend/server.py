@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
-import os, logging
+import os
+import logging
 
 from database import db, client
 from school_data import SCHOOLS, POTENTIAL_SITES

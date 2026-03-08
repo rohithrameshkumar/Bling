@@ -1,0 +1,189 @@
+/* ─── Add Site Panel — Premium Design ──────────────────────────────────── */
+.add-site-panel {
+  position: fixed; right: 0; top: 0; bottom: 0; width: 460px;
+  background: rgba(255,255,255,0.97);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-left: 1px solid rgba(22,163,74,0.15);
+  z-index: 1000;
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: -12px 0 40px rgba(22,163,74,0.15), -4px 0 12px rgba(0,0,0,0.06);
+  animation: slideInRight .25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.add-site-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #166534 0%, #16A34A 100%);
+  border-bottom: none; flex-shrink: 0;
+}
+.add-site-header h2 {
+  font-size: 15px; font-weight: 700; color: white; margin: 0;
+  display: flex; align-items: center; gap: 8px;
+}
+.add-site-header p { font-size: 11px; color: rgba(255,255,255,0.8); margin: 3px 0 0; }
+.add-site-close {
+  width: 32px; height: 32px; border-radius: 8px; border: none;
+  background: rgba(255,255,255,0.15); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: white; transition: all .15s;
+}
+.add-site-close:hover { background: rgba(255,255,255,0.25); transform: scale(1.05); }
+.add-site-tabs {
+  display: flex; gap: 2px; padding: 6px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg); overflow-x: auto; flex-shrink: 0;
+}
+.add-site-tab {
+  padding: 5px 10px; font-size: 11px; font-weight: 600; border: none; border-radius: var(--radius-sm);
+  cursor: pointer; background: transparent; color: var(--text-secondary);
+  white-space: nowrap; transition: all .15s;
+}
+.add-site-tab:hover { background: var(--surface-hover); color: var(--text); }
+.add-site-tab.active { background: var(--accent-site); color: white; }
+.add-site-body { flex: 1; overflow-y: auto; padding: 14px 16px; min-height: 0; }
+.add-site-section h4 {
+  font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;
+  letter-spacing: .4px; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border-light);
+}
+.add-site-section h4:first-child { margin-top: 0; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group-full { grid-column: 1 / -1; margin-bottom: 10px; }
+.form-group label {
+  font-size: 10px; font-weight: 600; color: var(--text-muted); margin-bottom: 3px;
+  text-transform: uppercase; letter-spacing: .3px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 12px; color: var(--text); background: var(--surface); font-family: inherit;
+  transition: border-color .15s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  outline: none; border-color: var(--accent-site); box-shadow: 0 0 0 2px rgba(22,163,74,.1);
+}
+.form-group textarea { resize: vertical; }
+.input-with-button { display: flex; gap: 6px; }
+.input-with-button input { flex: 1; }
+.btn-extract {
+  padding: 6px 10px; font-size: 11px; font-weight: 600; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer; background: var(--bg); color: var(--text-secondary);
+  white-space: nowrap; transition: background .15s;
+}
+.btn-extract:hover { background: var(--surface-hover); }
+
+/* Feasibility results */
+.feasibility-results {
+  margin-top: 14px; padding: 12px; border-radius: var(--radius);
+  background: var(--accent-site-light); border: 1px solid #BBF7D0;
+}
+.feasibility-results h4 {
+  font-size: 12px; font-weight: 700; color: #166534; margin: 0 0 10px; border: none; padding: 0;
+}
+.feasibility-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.feasibility-card {
+  display: flex; flex-direction: column; align-items: center; padding: 8px;
+  background: white; border-radius: var(--radius-sm); border: 1px solid #D1FAE5;
+}
+.feasibility-value { font-size: 16px; font-weight: 800; color: var(--text); }
+.feasibility-label { font-size: 9px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+.feasibility-verdict { text-align: center; padding: 6px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 700; }
+.feasibility-verdict.viable { background: #DCFCE7; color: #166534; }
+.feasibility-verdict.not-viable { background: #FEE2E2; color: #991B1B; }
+
+/* Add Site Footer */
+.add-site-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px; border-top: 1px solid var(--border);
+  background: var(--bg); flex-shrink: 0;
+  position: relative;
+}
+.footer-actions { display: flex; gap: 6px; }
+.btn-calculate {
+  padding: 6px 12px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--accent-site); border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--accent-site-light); color: var(--accent-site); transition: all .15s;
+}
+.btn-calculate:hover { background: #DCFCE7; }
+.btn-calculate:disabled { opacity: .5; cursor: not-allowed; }
+.btn-cancel {
+  padding: 6px 12px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--surface); color: var(--text-secondary); transition: background .15s;
+}
+.btn-cancel:hover { background: var(--surface-hover); }
+.btn-save {
+  padding: 6px 16px; font-size: 11px; font-weight: 700; border: none;
+  border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--accent-site); color: white; transition: all .2s;
+}
+.btn-save:hover { background: #15803D; }
+.btn-save:disabled { opacity: .5; cursor: not-allowed; }
+.btn-save.btn-save-highlight {
+  background: linear-gradient(135deg, #16A34A 0%, #22C55E 100%);
+  box-shadow: 0 4px 12px rgba(22,163,74,0.4), 0 0 0 2px rgba(22,163,74,0.2);
+  animation: saveButtonPulse 1.5s ease-in-out infinite;
+  transform: scale(1.02);
+}
+@keyframes saveButtonPulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(22,163,74,0.4), 0 0 0 2px rgba(22,163,74,0.2); }
+  50% { box-shadow: 0 6px 20px rgba(22,163,74,0.5), 0 0 0 4px rgba(22,163,74,0.15); }
+}
+
+/* Unsaved changes banner */
+.unsaved-changes-banner {
+  position: absolute; top: -44px; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+  border-bottom: 1px solid #F59E0B;
+  font-size: 12px; font-weight: 600; color: #92400E;
+  animation: slideDownBanner .25s ease-out;
+}
+@keyframes slideDownBanner {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.unsaved-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #F59E0B;
+  animation: unsavedDotPulse 1s ease-in-out infinite;
+}
+@keyframes unsavedDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+.btn-save-now {
+  padding: 5px 14px; font-size: 11px; font-weight: 700; border: none;
+  border-radius: 6px; cursor: pointer;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: white; transition: all .15s;
+  box-shadow: 0 2px 8px rgba(245,158,11,0.3);
+}
+.btn-save-now:hover { background: linear-gradient(135deg, #D97706, #B45309); transform: scale(1.02); }
+.btn-save-now:disabled { opacity: .6; cursor: not-allowed; }
+
+/* ─── Drop Pin Button ──────────────────────────────────────────────────── */
+.btn-drop-pin {
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--danger);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all .15s; white-space: nowrap;
+}
+.btn-drop-pin:hover {
+  background: #FEE2E2;
+  border-color: #DC2626;
+}
+.btn-drop-pin.btn-drop-pin-active {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+}
