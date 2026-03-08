@@ -30,6 +30,11 @@ async def seed_db():
         logger.info(f"Seeded {len(POTENTIAL_SITES)} potential sites")
 
 
+@app.get("/api/health")
+async def health():
+    return {"status": "ok"}
+
+
 app.include_router(schools_router)
 app.include_router(demographics_router)
 app.include_router(property_prices_router)
