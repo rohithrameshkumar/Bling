@@ -1,87 +1,112 @@
-# RoRa SiteIntel — K12 Real Estate Intelligence Platform
+# RoRa SiteIntel K12 — Product Requirements Document
 
 ## Original Problem Statement
-Build a professional GIS-grade web application for identifying and analyzing potential real estate sites for K12 school expansion in Chennai, India. Schools, demographics, property prices, and financial data serve as supporting analytical layers for real estate site evaluation.
+Build a web application to analyze the private school landscape in Chennai, India, with a primary focus on identifying and analyzing potential new sites for K-12 school expansion.
+
+## Core Requirements
+- Map-centric interface for real estate site analysis
+- CRUD functionality for potential new school sites
+- Advanced analysis tools: Site Scorecard, dynamic analytics, school comparison, recommendations
+- Data layers for existing schools, demographics, property prices
+- Professional, mobile-responsive UI/UX comparable to industry-grade GIS software
+- Customizable PDF report builder with detailed financial analysis
+- Share Analysis feature for collaboration
 
 ## Tech Stack
-- **Frontend**: React, TailwindCSS, react-leaflet, recharts, Shadcn UI
-- **Backend**: FastAPI, Pandas, reportlab
+- **Frontend**: React, react-leaflet, recharts, TailwindCSS, Shadcn UI
+- **Backend**: FastAPI, Pydantic, reportlab (PDF), Pandas
 - **Database**: MongoDB
-- **Maps**: OpenStreetMap + CartoDB tiles
+- **Map**: OpenStreetMap + CartoDB tiles
+
+## Key Data Models
+- **schools**: `{name, lat, lng, board, annual_fee, zone, fee_tier, ...}`
+- **potential_sites**: `{location, lat, lng, land_area_acres, rent_per_sqft, total_bua_sqft, base_tuition_fee, target_enrollment_year1, ...}`
+
+## Key API Endpoints
+- `GET /api/schools` - Fetch schools with filter params
+- `GET /api/potential-sites` - All pipeline sites
+- `PUT /api/potential-sites/{id}` - Update site
+- `POST /api/potential-sites/calculate-feasibility` - Financial projections
+- `POST /api/reports/generate` - Generate PDF report
+- `GET /api/analytics/charts` - Analytics chart data
+- `GET /api/potential-sites/scorecard` - Scorecard rankings
 
 ## What's Been Implemented
 
-### Phase 1 — Core Platform (Complete)
-- Interactive map with 300 school markers (color-coded by board type)
-- Filter sidebar with board, fee tier, zone, search, demographics overlay
-- School detail panel, table view, radius analysis
-- Admin panel with CRUD and bulk upload
-- Site recommendations engine, rankings, comparison tools
-- PDF report builder, Quick Insights card, fee trend chart
+### Core Features (Complete)
+- Interactive map with school/site markers, filters, search
+- Layers sidebar for data filtering (board, fee tier, zone)
+- Dynamic StatsBar updating on map viewport changes
+- Analysis tabs: Analytics, Recommend, Rankings, Compare, Scorecard, Sites
+- Full CRUD for potential sites via AddSitePanel
+- "Drop Pin" for adding sites by geolocation
+- "Potential Sites" dropdown in header with fly-to
+- Click-to-zoom-and-open from dropdown to AddSitePanel
+- Map base layer selector (restored)
+- Quick Insights card
+- Table view for school data
+- Excel download
 
-### Phase 2 — UI/Layout Rework (Complete)
-- Decluttered header, separate analysis tab bar
-- Full-width dynamic Analytics Dashboard (viewport-responsive)
-- State management via React Context (AppContext.js)
+### PDF Report Builder (Complete)
+- Interactive report configuration UI
+- Site selection via clickable cards
+- Toggleable sections: Executive Summary, Key Metrics, Competition Analysis, Property Prices, Demographics, Financial Analysis, School Directory
+- **Financial Analysis section** with 4 tables:
+  1. Key Project Inputs (site params from data entry)
+  2. Revenue & Cost Assumptions (fees, enrollment, salaries)
+  3. 10-Year P&L Cash Flow Projection (Revenue, Rent, Personnel, EBITDA, Cumulative CF)
+  4. Key Financial Metrics (IRR, Payback, Viability)
+- Uses calculate_feasibility engine for projections
+- Sends site_id for financial data lookup
 
-### Phase 3 — Pipeline Sites (Complete — Feb 2026)
-- Full CRUD for 20 pipeline sites (5-tab form, financial feasibility)
-- All 20 sites from Chennai Pipeline Excel loaded with resolved GPS
-- Distinct green pin markers, "Potential Sites Visible" toggle
+### UI/UX (Complete)
+- Dark GIS-style theme with glassmorphism
+- Premium gradient headers on all panels
+- Polished Analytics & Scorecard side panels
+- Scorecard mini score bars visible
+- "Unsaved Changes" indicator in AddSitePanel
+- Slide-in animations for all panels
 
-### Phase 4 — GIS Rework + Property Prices (Complete — Mar 2026)
-- Rebranded "RoRa SiteIntel K12" with professional blue GIS theme
-- Property prices: simulated quarterly growth (Hot 10%, Rising 7%, Stable 5%, Cooling 2%)
-- Clean stats bar, redesigned Quick Insights, map viewport fix
+### Share Analysis (Complete)
+- Share button copies URL with encoded state (filters, map center, view mode)
+- URL parameter parsing on page load to restore shared state
+- Graceful clipboard fallback for restricted environments
 
-### Phase 5 — Scorecard + Mobile (Complete — Mar 2026)
-- Site Scorecard with composite scoring (Financial, Demographic, Competition, Property)
-- Mobile Responsive: Collapsible sidebar drawer, hamburger menu, scrollable tabs
+## Remaining Tasks
 
-### Phase 6 — Premium UI/UX + Report Builder (Complete — Mar 2026)
-- Premium glassmorphism panels with gradient headers
-- Drop Pin button in header with geolocation
-- Customizable PDF Report Builder
+### P2 - Code Cleanup
+- Split large App.css into component-specific CSS modules
+- General file organization
 
-### Phase 7 — Side Panels + Site Comparison + Share (Complete — Mar 2026)
-- **Analytics & Scorecard as Side Panels**: Converted from full-screen to 520px side panels for better map visibility
-- **Potential Sites Dropdown**: 
-  - Replaced "New Site Opportunities" in stats bar
-  - Shows all 20 pipeline sites with rank, name, acres, model, priority
-  - Click to fly-to site location on map
-  - Uses React Portal for proper z-index layering
-- **Pipeline Site Comparison Panel**: 
-  - New "Sites" tab in analysis bar
-  - Select up to 3 sites for comparison
-  - Radar chart comparing Financial, Land Size, Priority, Progress
-  - Financial comparison table (Land Cost, Capex, Revenue Y1, IRR, Payback)
-  - Search/filter sites list
-- **Enhanced Share Analysis**:
-  - URL now includes map center position (lat/lng)
-  - Includes selected site/school ID for deep linking
-- **Code Cleanup**:
-  - Fixed CSS overflow issues for portal dropdowns
-  - Consolidated panel styling
-  - Improved mobile responsive breakpoints
+### P2 - Share via Email
+- Extend sharing to allow sending analysis links via email
 
-## Key API Endpoints
-- `/api/schools` — School CRUD
-- `/api/potential-sites` — Pipeline site CRUD + `/calculate-feasibility`
-- `/api/potential-sites/scorecard` — Auto-ranked site scorecard
-- `/api/property-prices` — With `?include_history=true` for quarterly trends
-- `/api/analytics/{chart_type}` — Dynamic analytics with viewport bounds
-- `/api/reports/generate` — PDF report generation
-
-## New Files Added (Phase 7)
-- `/app/frontend/src/components/SiteComparisonPanel.jsx` — Pipeline site comparison with radar chart
-
-## Prioritized Backlog
-### P1 — Remaining Tasks
-- Touch gesture improvements for mobile map
-- Performance optimization for large datasets
-
-### P2 — Future Enhancements
-- Real-time property price API integration
-- Advanced demographic overlay filters
-- Export analytics charts as images
-- Site analysis fields for potential sites (opportunity_score, catchment_population)
+## Architecture
+```
+/app
+├── backend/
+│   ├── routers/
+│   │   ├── analytics.py
+│   │   ├── map_data.py
+│   │   ├── potential_sites.py
+│   │   ├── reports.py
+│   │   └── schools.py
+│   ├── server.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── App.js, App.css
+│   │   ├── context/AppContext.jsx
+│   │   └── components/
+│   │       ├── AddSitePanel.jsx
+│   │       ├── AnalyticsDashboard.jsx
+│   │       ├── FilterSidebar.jsx
+│   │       ├── MapView.jsx
+│   │       ├── ScorecardPanel.jsx
+│   │       ├── StatsBar.jsx
+│   │       ├── ReportBuilderPanel.jsx
+│   │       ├── SiteComparisonPanel.jsx
+│   │       └── ...
+│   └── ...
+└── ...
+```

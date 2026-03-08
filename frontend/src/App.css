@@ -695,8 +695,9 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   border-left: 1px solid rgba(0,0,0,0.06);
   z-index: 450;
   display: flex; flex-direction: column;
-  box-shadow: -8px 0 32px rgba(0,0,0,0.1);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.12), -2px 0 8px rgba(0,0,0,0.04);
   animation: slideInRight .25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .analytics-dashboard-header {
@@ -704,14 +705,14 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   padding: 16px 20px;
   background: linear-gradient(135deg, #1E3A5F 0%, #2563EB 100%);
   border-bottom: none; flex-shrink: 0;
-  box-shadow: 0 4px 16px rgba(37,99,235,0.2);
+  box-shadow: 0 4px 16px rgba(37,99,235,0.15);
 }
 .analytics-dashboard-header h2 {
-  font-size: 17px; font-weight: 700; color: white;
+  font-size: 15px; font-weight: 700; color: white;
   display: flex; align-items: center; gap: 10px;
 }
 .analytics-dashboard-header p {
-  font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px;
+  font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 3px; font-weight: 500;
 }
 .analytics-close {
   width: 36px; height: 36px; border-radius: 10px; border: none;
@@ -731,7 +732,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
 .analytics-content {
   flex: 1; overflow-y: auto; padding: 16px;
   display: flex; flex-direction: column; gap: 14px;
-  background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
+  background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 50%, #F8FAFC 100%);
 }
 .analytics-row {
   display: grid; grid-template-columns: 1fr; gap: 14px;
@@ -748,11 +749,12 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   border: 1px solid rgba(0,0,0,0.06);
   border-radius: 14px;
   padding: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  transition: box-shadow .2s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04), 0 0 0 1px rgba(37,99,235,0.04);
+  transition: box-shadow .2s, transform .2s;
 }
 .analytics-chart-card:hover {
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08), 0 0 0 1px rgba(37,99,235,0.08);
+  transform: translateY(-1px);
 }
 .analytics-chart-card h3 {
   font-size: 12px; font-weight: 700; color: #1E3A5F;
@@ -779,15 +781,20 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
 }
 .analytics-card h3 { font-size: 13px; font-weight: 700; color: #1E3A5F; margin-bottom: 14px; }
 .analytics-summary {
-  display: flex; gap: 12px; justify-content: center; padding: 16px 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px 0;
 }
 .summary-stat {
-  text-align: center; padding: 12px 24px;
+  text-align: center; padding: 14px 12px;
   background: white; border-radius: 12px; border: 1px solid rgba(0,0,0,0.06);
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: box-shadow .2s, transform .2s;
 }
-.summary-value { font-size: 24px; font-weight: 800; color: #1E3A5F; display: block; }
-.summary-label { font-size: 10px; font-weight: 600; color: #6B7280; text-transform: uppercase; }
+.summary-stat:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  transform: translateY(-1px);
+}
+.summary-value { font-size: 22px; font-weight: 800; color: #1E3A5F; display: block; }
+.summary-label { font-size: 9px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.3px; }
 .analytics-loading {
   flex: 1; display: flex; align-items: center; justify-content: center;
 }
@@ -1119,8 +1126,9 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   border-left: 1px solid rgba(0,0,0,0.06);
   z-index: 450;
   display: flex; flex-direction: column;
-  box-shadow: -8px 0 32px rgba(0,0,0,0.1);
+  box-shadow: -8px 0 32px rgba(0,0,0,0.12), -2px 0 8px rgba(0,0,0,0.04);
   animation: slideInRight .25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
 }
 .scorecard-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -1156,10 +1164,11 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
   overflow: hidden;
   margin-bottom: 8px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.03);
-  transition: box-shadow .2s;
+  transition: box-shadow .2s, transform .2s;
 }
 .scorecard-row:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  transform: translateY(-1px);
 }
 .scorecard-row-main {
   display: flex; align-items: center; gap: 10px;
@@ -1176,8 +1185,8 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
 .scorecard-info { flex: 1; min-width: 0; }
 .scorecard-location { font-size: 12px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scorecard-meta { font-size: 10px; color: #6B7280; margin-top: 1px; }
-.scorecard-bars { display: none; }
-.scorecard-bar { flex: 1; height: 20px; background: #F3F4F6; border-radius: 3px; overflow: hidden; }
+.scorecard-bars { display: flex; gap: 3px; width: 80px; flex-shrink: 0; }
+.scorecard-bar { flex: 1; height: 6px; background: #F3F4F6; border-radius: 3px; overflow: hidden; }
 .scorecard-bar-fill { height: 100%; border-radius: 3px; transition: width .3s; }
 .scorecard-score {
   text-align: center; width: 44px; flex-shrink: 0;
@@ -1193,13 +1202,19 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; colo
 .scorecard-detail {
   padding: 0 18px 18px;
   border-top: 1px solid rgba(0,0,0,0.06);
+  background: linear-gradient(180deg, #FAFBFC 0%, white 100%);
 }
 .scorecard-detail-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
 }
 .scorecard-detail-card {
-  padding: 12px; background: #F8FAFC; border-radius: 10px;
-  border: 1px solid rgba(0,0,0,0.04);
+  padding: 12px; background: white; border-radius: 10px;
+  border: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+  transition: box-shadow .15s;
+}
+.scorecard-detail-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 .scorecard-detail-header {
   display: flex; align-items: center; gap: 6px; margin-bottom: 8px;

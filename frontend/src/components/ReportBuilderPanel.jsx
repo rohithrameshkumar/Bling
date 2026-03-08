@@ -119,7 +119,7 @@ export default function ReportBuilderPanel({ onClose, droppedPin, potentialSites
     } finally {
       setLoading(false);
     }
-  }, [reportLocation, radiusKm, selectedSections, reportTitle, includeCharts]);
+  }, [reportLocation, radiusKm, selectedSections, reportTitle, includeCharts, selectedSiteId]);
 
   const selectedCount = Object.values(selectedSections).filter(Boolean).length;
   const hasValidLocation = reportLocation && reportLocation.lat && reportLocation.lng;

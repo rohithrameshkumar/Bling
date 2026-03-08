@@ -137,6 +137,39 @@ export function AppProvider({ children }) {
     fetchDemographics();
     fetchPropertyPrices();
     fetchPotentialSites();
+
+    // Parse URL parameters to restore shared state
+    const params = new URLSearchParams(window.location.search);
+    if (params.toString()) {
+      const boardParam = params.get("board");
+      const feeParam = params.get("fee_tier");
+      const zoneParam = params.get("zone");
+      const searchParam = params.get("search");
+      const viewParam = params.get("view");
+      const latParam = params.get("lat");
+      const lngParam = params.get("lng");
+
+      // Apply filters from URL
+      if (boardParam || feeParam || zoneParam || searchParam) {
+        setFilters({
+          board: boardParam ? boardParam.split(",") : [],
+          fee_tier: feeParam ? feeParam.split(",") : [],
+          zone: zoneParam ? zoneParam.split(",") : [],
+          search: searchParam || "",
+        });
+      }
+
+      // Apply view mode
+      if (viewParam) setViewMode(viewParam);
+
+      // Apply map center (fly to shared location)
+      if (latParam && lngParam) {
+        setFlyTarget({ lat: parseFloat(latParam), lng: parseFloat(lngParam) });
+      }
+
+      // Clean URL after restoring state
+      window.history.replaceState({}, "", window.location.pathname);
+    }
   }, [fetchMeta, fetchSites, fetchDemographics, fetchPropertyPrices, fetchPotentialSites]);
 
   // Refetch schools when filters change
@@ -234,7 +267,7 @@ export function AppProvider({ children }) {
     window.location.href = `${API}/api/schools/download?${params.toString()}`;
   }, [filters]);
 
-  const handleShare = useCallback(() => {
+  const handleShare = useCallback(async () => {
     const params = new URLSearchParams();
     if (filters.board.length) params.set("board", filters.board.join(","));
     if (filters.fee_tier.length) params.set("fee_tier", filters.fee_tier.join(","));
@@ -257,10 +290,21 @@ export function AppProvider({ children }) {
       params.set("school", selectedSchool.id);
     }
     const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-    navigator.clipboard.writeText(url).then(() => {
-      setShowCopied(true);
-      setTimeout(() => setShowCopied(false), 2000);
-    });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // Fallback for environments where clipboard API isn't available
+      const textarea = document.createElement("textarea");
+      textarea.value = url;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    setShowCopied(true);
+    setTimeout(() => setShowCopied(false), 2000);
   }, [filters, viewMode, mapBounds, selectedSite, selectedSchool]);
 
   const handleBoundsChange = useCallback((bounds) => {
